@@ -1,5 +1,15 @@
 # Illustration workflow — tea-herb art for categories 2–4 (2026-12-14)
 
+**Revision 2026-12-15:** owner correction. Confirmed this workflow is an
+already-decided fact, not an open question — restated more explicitly below.
+Clarified the consistency-check methodology: comparisons against shipped
+Soma art must happen at actual in-app display size, not full-size
+side-by-side. Added an explicit warning that the prompts below do not
+guarantee matching style output, and an explicit statement that final visual
+approval stays with her. Nothing else changed — the 13 prompts, file-naming/
+integration spec, and the color-keying risk note from 2026-12-14 stand as
+written.
+
 ## Status
 
 Planning only. No image generation happened, no code/assets were touched.
@@ -8,6 +18,27 @@ for the owner to run herself in ChatGPT ImageGen, per her explicit choice of
 tool and her explicit wish to generate key illustrations herself. My job here
 is prompt prep, file-naming/integration spec, and a QA checklist — not the
 art itself, and not a different tool.
+
+This is a confirmed, already-decided workflow
+(`decision-log-2026-12-14.md`, section 1, item 4) — not something still being
+discussed. She generates the actual illustrations herself, in ChatGPT
+ImageGen, against Soma's own already-established visual references; Claude's
+role is limited to preparing prompts, organizing/naming files, and
+integrating approved art into code once she's picked it — never changing the
+visual direction on its own initiative. Anything that reads as a stylistic
+judgment call belongs with her, or with `wellbeing-safety`/`platform-
+conformance` if it's a cross-cutting design question, not decided here.
+
+**The prompts in section 2 are a starting point, not a guarantee.** ChatGPT
+ImageGen output varies between runs even from an identical prompt — line
+weight, glow intensity, and hue can all drift. The consistency check in
+section 3 exists specifically to catch that drift; it is not a formality to
+skim past.
+
+**Final visual approval is hers alone.** No generated image goes into
+`app/assets/tea/` on the strength of passing the checklist by itself — the
+checklist is a filter for obviously-off results before she looks, not a
+substitute for her sign-off.
 
 Context: `docs/state/adr/001-care-full-content-scope.md` ("3. Чай ×4
 категории") — text/recipes/architecture for tea categories 2–4 are planned as
@@ -471,6 +502,19 @@ instead of a single plant.
 A 5–7 point pass, doable by her or anyone on the team in a couple of minutes
 per image, before a generated PNG goes anywhere near `app/assets/tea/`:
 
+**Methodology (clarified 2026-12-15): judge at actual in-app display size,
+not full resolution.** Every point below, and especially point 7, has to be
+checked with the new PNG and the shipped reference PNG both scaled down to
+the size the illustration actually renders at in the app — the herb-slide
+height is 195px (`IMAGE_HEIGHT` in `TeaCeremonyScreen.tsx`, i.e. `244 * 0.8`).
+A full-resolution image opened on its own, or two full-size files placed
+next to each other at whatever size they happen to open at, is **not** this
+check. A mismatch that's obvious zoomed in can vanish once both images are
+shrunk to 195px tall, and the reverse also happens — something that reads
+fine large can fall apart once scaled down to how small it actually sits in
+the category list/slide. Use two Preview windows resized to the same height,
+or a Figma frame fixed to 195px, whichever is faster — not a build.
+
 1. **Palette** — strictly violet-indigo-white/pale-blue monochrome. Zoom
    into the leaf/petal/root areas specifically — that's where a stray green,
    brown or orange tint is most likely to sneak in (especially for ginger,
@@ -502,11 +546,14 @@ per image, before a generated PNG goes anywhere near `app/assets/tea/`:
    grass, root, berry twig, spice bud), it needs a redo even if the style
    nailed everything else — the brief exists so each herb is legible, not
    just atmospheric.
-7. **Side-by-side regression** — place the new PNG next to
-   `app/assets/tea/camomille.png` or `valeriana.png` at the same display
-   height (Preview/Figma side-by-side is enough, no build needed). If it
-   doesn't immediately read as "from the same set," it hasn't passed,
-   regardless of how good it looks alone.
+7. **Side-by-side regression, at real in-app size** — place the new PNG next
+   to `app/assets/tea/camomille.png` or `valeriana.png`, both scaled to the
+   same 195px display height (not whatever size the files open at natively).
+   This is the point where the methodology note above matters most: a
+   full-size side-by-side is a different, weaker check and doesn't satisfy
+   this item. If it doesn't immediately read as "from the same set" **at
+   that display size**, it hasn't passed, regardless of how good it looks
+   alone or at full resolution.
 
 ---
 
@@ -583,3 +630,23 @@ same style block would apply if she wants those too.
 
 Saved at:
 `/Users/anastasiakokyrtsa/Desktop/Soma/docs/state/illustration-workflow-2026-12-14.md`
+
+---
+
+## Revision 2026-12-15 — addendum
+
+Owner correction, no new prompts/code/assets, nothing in sections 1-2 or 4
+changed:
+
+1. Restated at the top and in Status that the generate-it-herself workflow is
+   an already-closed decision, not something still open for debate.
+2. Clarified the consistency-check methodology (section 3): comparisons
+   against shipped Soma art must happen at the image's actual in-app display
+   size (195px tall, `IMAGE_HEIGHT` in `TeaCeremonyScreen.tsx`), not as a
+   full-resolution image or a full-size side-by-side — rewrote point 7 and
+   added a methodology note above the checklist to make this the explicit
+   default for the whole pass, not just that one item.
+3. Added an explicit warning that the prompts are a starting point, not a
+   guarantee of matching style output.
+4. Added an explicit statement that final visual approval rests with the
+   owner regardless of checklist results.
