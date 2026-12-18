@@ -19,7 +19,7 @@ import { pickDayParagraphTemplate } from '../content/biorhythmInsight';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
 import { dayParagraphs } from '../i18n/dictionaries/home';
-import { getOnboardingBirthDate, subscribeOnboardingProfile } from '../lib/onboardingProfile';
+import { getOnboardingBirthDate, getOnboardingName, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
 
@@ -55,9 +55,6 @@ const GAP = {
   cardsToQuote: 60,
 };
 
-// Transliterated, not translated - a proper name reads as broken/untranslated
-// left in Cyrillic inside an otherwise all-English UI (2026-11-21 fix).
-const USER_NAME: Record<'ru' | 'en', string> = { ru: 'Анастасия', en: 'Anastasia' };
 
 // 2026-08-19: "тексты ты не сделал разные на каждую дату... на каждую дату
 // сделай подходящее описание" - a rule-based generator (pick whichever
@@ -257,8 +254,15 @@ export function HomeScreen({ navigation }: any) {
       >
         <View style={styles.content}>
           <View style={styles.greetingRow}>
-            <GreetingHeading text={t('home.greeting', { name: USER_NAME[language] })} />
-            <ProfileIcon size={28} />
+            <GreetingHeading text={t('home.greeting', { name: getOnboardingName() || t('home.defaultGreetingName') })} />
+            <Pressable
+              onPress={() => navigation.navigate('Profile')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.title')}
+            >
+              <ProfileIcon size={28} />
+            </Pressable>
           </View>
 
         <View style={{ marginTop: GAP.greetingToMood }}>

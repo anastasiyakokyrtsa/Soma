@@ -3,6 +3,11 @@ import type { Language } from '../LanguageContext';
 export const home = {
   ru: {
     greeting: 'Доброе утро, {name}',
+    // Fallback only — persistence brief, 2026-12-18: name is a mandatory
+    // onboarding step (NameScreen), so an empty stored name is an edge case
+    // (skipped onboarding, or a cleared/corrupt profile blob), not the
+    // normal path. Generic, not a placeholder that reads like a real name.
+    defaultGreetingName: 'путник',
     biorhythmsTitle: 'Биоритмы',
     biorhythmsDetails: 'Подробнее',
     biorhythmsA11y: 'Что означают биоритмы',
@@ -51,6 +56,7 @@ export const home = {
   },
   en: {
     greeting: 'Good morning, {name}',
+    defaultGreetingName: 'traveler',
     biorhythmsTitle: 'Biorhythms',
     biorhythmsDetails: 'Details',
     biorhythmsA11y: 'What biorhythms mean',

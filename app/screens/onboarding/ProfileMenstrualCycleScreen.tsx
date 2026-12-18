@@ -3,7 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { ProfileStepLayout } from './ProfileStepLayout';
 import { CalendarRangePicker, type CalendarDate } from '../../components/CalendarRangePicker';
 import { OptionRow } from '../../components/OptionRow';
-import { setOnboardingCycleRange, setOnboardingCycleNotApplicable } from '../../lib/onboardingProfile';
+import { getOnboardingCycle, setOnboardingCycleRange, setOnboardingCycleNotApplicable } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
 const today = new Date();
@@ -11,18 +11,25 @@ const today = new Date();
 // picking an end further out than this is blocked instead of accepted.
 const MAX_PERIOD_DAYS = 10;
 
-export function ProfileMenstrualCycleScreen({ navigation }: any) {
+// `route.params.returnTo` ('Profile') - same edit-mode mechanism as
+// ProfileDateOfBirthScreen.tsx/ProfileSleepScheduleScreen.tsx (ADR 002/
+// persistence brief, 2026-12-18).
+export function ProfileMenstrualCycleScreen({ navigation, route }: any) {
+  const returnTo: 'Profile' | undefined = route?.params?.returnTo;
+  const existingCycle = getOnboardingCycle();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
-  const [rangeStart, setRangeStart] = useState<CalendarDate | null>(null);
-  const [rangeEnd, setRangeEnd] = useState<CalendarDate | null>(null);
+  const [rangeStart, setRangeStart] = useState<CalendarDate | null>(existingCycle.range?.start ?? null);
+  const [rangeEnd, setRangeEnd] = useState<CalendarDate | null>(existingCycle.range?.end ?? null);
   // Brief 001 / decisions.md 2026-11-21/22 #3 - a real third answer (not a
   // skip) for anyone who can't or doesn't want to give cycle dates right now
   // (pregnancy, menopause, hormonal medication, an irregular cycle - see the
   // 2026-09-23 decision this one replaces). Equal visual weight to the
   // calendar (same OptionRow used for Gender's own two choices), not a small
   // secondary link - picking it is just as valid an answer as picking dates.
-  const [noCycle, setNoCycle] = useState(false);
+  // Editing an already-answered "no cycle" (from Profile) starts on that
+  // same answer instead of silently resetting to the calendar.
+  const [noCycle, setNoCycle] = useState(existingCycle.notApplicable);
   const t = useT();
 
   return (
@@ -41,7 +48,11 @@ export function ProfileMenstrualCycleScreen({ navigation }: any) {
         } else if (rangeStart && rangeEnd) {
           setOnboardingCycleRange({ start: rangeStart, end: rangeEnd });
         }
-        navigation.navigate('ProfileMood');
+        if (returnTo === 'Profile') {
+          navigation.navigate('Profile');
+        } else {
+          navigation.navigate('ProfileMood');
+        }
       }}
       onPressBack={() => navigation.goBack()}
       onPressSkip={() => navigation.replace('Main')}

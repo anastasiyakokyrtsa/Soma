@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { OnboardingStepLayout } from './OnboardingStepLayout';
 import { TextField } from '../../components/TextField';
+import { setOnboardingEmail } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +16,10 @@ export function EmailScreen({ navigation }: any) {
       title={t('onboarding.emailTitle')}
       description={t('onboarding.emailDescription')}
       buttonDisabled={!EMAIL_RE.test(email.trim())}
-      onPressNext={() => navigation.navigate('Gender')}
+      onPressNext={() => {
+        setOnboardingEmail(email.trim());
+        navigation.navigate('Gender');
+      }}
       onPressBack={() => navigation.goBack()}
       onPressSkip={() => navigation.replace('Main')}
     >

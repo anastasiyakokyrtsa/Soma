@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { OnboardingStepLayout } from './OnboardingStepLayout';
 import { TextField } from '../../components/TextField';
+import { setOnboardingName } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
 export function NameScreen({ navigation }: any) {
@@ -12,7 +13,10 @@ export function NameScreen({ navigation }: any) {
       activeStep={1}
       title={t('onboarding.nameTitle')}
       buttonDisabled={name.trim().length === 0}
-      onPressNext={() => navigation.navigate('Email')}
+      onPressNext={() => {
+        setOnboardingName(name.trim());
+        navigation.navigate('Email');
+      }}
       onPressBack={() => navigation.goBack()}
       onPressSkip={() => navigation.replace('Main')}
     >

@@ -9,6 +9,7 @@ import { breathing } from './breathing';
 import { quickLog } from './quickLog';
 import { practices } from './practices';
 import { focusRecommendations } from './focusRecommendations';
+import { profile } from './profile';
 
 // Namespaced by screen/area so screen files only ever touch their own
 // section - adding a new screen's translations never risks a merge
@@ -26,6 +27,7 @@ export const dictionaries = {
     quickLog: quickLog.ru,
     practices: practices.ru,
     focusRecommendations: focusRecommendations.ru,
+    profile: profile.ru,
   },
   en: {
     common: common.en,
@@ -39,5 +41,6 @@ export const dictionaries = {
     quickLog: quickLog.en,
     practices: practices.en,
     focusRecommendations: focusRecommendations.en,
+    profile: profile.en,
   },
 };

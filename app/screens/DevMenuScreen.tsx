@@ -34,6 +34,7 @@ const ROUTES: { label: string; screen: string; params?: object }[] = [
   { label: 'Main → Care', screen: 'Main', params: { screen: 'Care' } },
   { label: 'Main → Journal', screen: 'Main', params: { screen: 'Journal' } },
   { label: 'Main → Analytics', screen: 'Main', params: { screen: 'Analytics' } },
+  { label: 'Profile', screen: 'Profile' },
   { label: 'BreathingInfo', screen: 'BreathingInfo' },
   { label: 'BreathingSession', screen: 'BreathingSession' },
   { label: 'BreathingComplete', screen: 'BreathingComplete' },

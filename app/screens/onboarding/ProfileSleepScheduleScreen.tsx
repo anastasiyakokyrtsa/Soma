@@ -3,16 +3,27 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { ProfileStepLayout } from './ProfileStepLayout';
 import { SleepWheelPicker } from '../../components/SleepWheelPicker';
 import { spacing } from '../../theme';
-import { includesCycleStep, profileStepTotal, setOnboardingSleep } from '../../lib/onboardingProfile';
+import { getOnboardingSleep, includesCycleStep, profileStepTotal, setOnboardingSleep } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
-export function ProfileSleepScheduleScreen({ navigation }: any) {
+// `route.params.returnTo` ('Profile') - same mechanism as
+// ProfileDateOfBirthScreen.tsx's own comment: edit mode from the Profile
+// screen (ADR 002/persistence brief, 2026-12-18), not a run through the
+// rest of the onboarding mini-flow. Only 'Profile' so far (unlike date of
+// birth, nothing on Home/Care links directly into this step today) - add
+// 'Home'/'Care' the same way if that ever changes, not a reason to
+// generalize ahead of an actual need.
+export function ProfileSleepScheduleScreen({ navigation, route }: any) {
+  const returnTo: 'Profile' | undefined = route?.params?.returnTo;
+  const existing = getOnboardingSleep();
   // The dial is one 12h loop (see SleepWheelPicker.tsx's 2026-08-16 note on
   // LOOP_MIN), not an absolute 24h clock - these are positions on that
   // loop, not literal times. 0 = the "12" mark, 510 = 8h30m clockwise from
   // it (between the "8" and "9" marks) - same default duration as before.
-  const [bedtimeMin, setBedtimeMin] = useState(0);
-  const [waketimeMin, setWaketimeMin] = useState(510);
+  // Editing an already-answered schedule (from Profile) starts the dial at
+  // that real value instead of silently resetting it.
+  const [bedtimeMin, setBedtimeMin] = useState(existing?.bedtimeMin ?? 0);
+  const [waketimeMin, setWaketimeMin] = useState(existing?.waketimeMin ?? 510);
   const { width } = useWindowDimensions();
   // Responsive, capped at 340 (2026-08-16: "сделай его больше") - fixed
   // 340px could overflow a narrow phone's available width otherwise.
@@ -27,7 +38,11 @@ export function ProfileSleepScheduleScreen({ navigation }: any) {
       description={t('onboarding.sleepScheduleDescription')}
       onPressNext={() => {
         setOnboardingSleep({ bedtimeMin, waketimeMin });
-        navigation.navigate(includesCycleStep() ? 'ProfileMenstrualCycle' : 'ProfileMood');
+        if (returnTo === 'Profile') {
+          navigation.navigate('Profile');
+        } else {
+          navigation.navigate(includesCycleStep() ? 'ProfileMenstrualCycle' : 'ProfileMood');
+        }
       }}
       onPressBack={() => navigation.goBack()}
       onPressSkip={() => navigation.replace('Main')}

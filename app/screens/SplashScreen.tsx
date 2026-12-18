@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors } from '../theme';
 import { SomaLogoAnimation } from '../components/SomaLogoAnimation';
 import { StarField } from '../components/StarField';
+import { hydrateOnboardingProfile, isProfileReadyForMain } from '../lib/onboardingProfile';
 
 // The screen a person sees the moment they open the app — 1:1 port of the
 // "Логотип с анимацией" Figma Make file. See SomaLogoAnimation.tsx for what's
@@ -18,14 +19,34 @@ import { StarField } from '../components/StarField';
 // — see OnboardingSlide.tsx for why.
 const ADVANCE_DELAY_MS = 11700;
 
+// ADR 002 section 3 — the bootstrap read has to finish before this screen
+// decides where it's going, so a returning person with a saved profile lands
+// on Main instead of being walked through onboarding again. In practice this
+// never visibly lengthens the splash: AsyncStorage resolves in a handful of
+// milliseconds against an 11.7s animation that was already going to play in
+// full either way (that duration is this screen's own existing design, not
+// something this brief introduces or is positioned to shorten) — the
+// `Promise.all` below is a correctness guard for the rare slow read, not the
+// common case.
 export function SplashScreen({ navigation }: any) {
   const { width, height } = useWindowDimensions();
+  const readyForMain = useRef(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      navigation.replace('AboutApp1');
-    }, ADVANCE_DELAY_MS);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    const hydration = hydrateOnboardingProfile().then(() => {
+      if (!cancelled) readyForMain.current = isProfileReadyForMain();
+    });
+    const delay = new Promise<void>((resolve) => setTimeout(resolve, ADVANCE_DELAY_MS));
+
+    Promise.all([hydration, delay]).then(() => {
+      if (cancelled) return;
+      navigation.replace(readyForMain.current ? 'Main' : 'AboutApp1');
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [navigation]);
 
   return (

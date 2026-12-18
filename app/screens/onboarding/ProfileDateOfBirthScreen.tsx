@@ -5,7 +5,7 @@ import { ProfileStepLayout } from './ProfileStepLayout';
 import { colors, fontFamily } from '../../theme';
 import { formatBirthDate, type BirthDate } from '../../lib/biorhythm';
 import { DateWheelPicker } from '../../components/DateWheelPicker';
-import { profileStepTotal, setOnboardingBirthDate } from '../../lib/onboardingProfile';
+import { getOnboardingBirthDate, profileStepTotal, setOnboardingBirthDate } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
 // Audit finding #13 (platform-conformance): date pickers are one of the
@@ -59,15 +59,21 @@ const valueToDate = (v: BirthDate): Date => new Date(v.year, v.month, v.day);
 // tab asked, instead of continuing into BiorhythmInsight -> Sleep -> Cycle
 // -> Mood - re-running the rest of that flow from an already-onboarded
 // session would be re-asking questions that were either already answered or
-// already consciously skipped. A full "edit your profile" screen is
-// explicitly out of scope for this brief (see decisions.md 2026-09-14/
-// 2026-11-21) - this is just enough to make those two invites actually lead
-// somewhere and back, not a profile editor.
+// already consciously skipped. A full "edit your profile" screen was out of
+// scope for the brief that first wrote this comment (decisions.md
+// 2026-09-14/2026-11-21) - it exists now (ProfileScreen.tsx, ADR 002/
+// persistence brief, 2026-12-18), so `returnTo: 'Profile'` is a third valid
+// target alongside the original two, same mechanism, no new branch needed
+// below (Profile is a top-level stack screen, same as Home/Care are via
+// 'Main').
 export function ProfileDateOfBirthScreen({ navigation, route }: any) {
-  const [date, setDate] = useState<BirthDate>({ day: 14, month: 5, year: 1995 });
+  // Re-opening this screen to edit an already-answered date (from Profile)
+  // should show that real value, not silently reset it back to the
+  // placeholder default the very first run uses.
+  const [date, setDate] = useState<BirthDate>(getOnboardingBirthDate() ?? { day: 14, month: 5, year: 1995 });
   const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
   const t = useT();
-  const returnTo: 'Home' | 'Care' | undefined = route?.params?.returnTo;
+  const returnTo: 'Home' | 'Care' | 'Profile' | undefined = route?.params?.returnTo;
 
   const onChange = (_event: DateTimePickerEvent, selected?: Date) => {
     if (Platform.OS === 'android') setAndroidPickerOpen(false);
@@ -76,7 +82,9 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
 
   const onPressNext = () => {
     setOnboardingBirthDate(date);
-    if (returnTo) {
+    if (returnTo === 'Profile') {
+      navigation.navigate('Profile');
+    } else if (returnTo) {
       navigation.navigate('Main', { screen: returnTo });
     } else {
       navigation.navigate('BiorhythmInsight', { birth: date });

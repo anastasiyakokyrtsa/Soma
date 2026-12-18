@@ -21,6 +21,7 @@ import { ProfileSleepScheduleScreen } from '../screens/onboarding/ProfileSleepSc
 import { ProfileMenstrualCycleScreen } from '../screens/onboarding/ProfileMenstrualCycleScreen';
 import { ProfileMoodScreen } from '../screens/onboarding/ProfileMoodScreen';
 import { DevMenuScreen } from '../screens/DevMenuScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { BreathingInfoScreen } from '../screens/BreathingInfoScreen';
 import { BreathingSessionScreen } from '../screens/BreathingSessionScreen';
 import { BreathingCompleteScreen } from '../screens/BreathingCompleteScreen';
@@ -93,6 +94,13 @@ export function RootNavigator() {
         <Stack.Screen name="ProfileMenstrualCycle" component={ProfileMenstrualCycleScreen} />
         <Stack.Screen name="ProfileMood" component={ProfileMoodScreen} />
         <Stack.Screen name="Main" component={MainTabs} />
+        {/* Pushed from Home's header avatar (ProfileIcon) - persistence brief,
+            2026-12-18. A top-level screen, not a tab (see MainTabs.tsx's own
+            comment: Figma's bottom bar has no Profile tab, not reopened by
+            this). Also pushed with `{ returnTo: 'Profile' }` from the
+            existing ProfileDateOfBirth/ProfileSleepSchedule/
+            ProfileMenstrualCycle edit screens when reached from here. */}
+        <Stack.Screen name="Profile" component={ProfileScreen} />
         {/* Pushed from Care's "Дыхание" Mini Ritual Tile, not part of the
             tab flow - see CareScreen.tsx and each screen's own comment for
             the full WF25-28 breathing-session flow. */}

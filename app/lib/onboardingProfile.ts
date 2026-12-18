@@ -1,21 +1,26 @@
 // The onboarding answers that later steps AND Home/Care now depend on.
-// Plain in-memory module state - there is no persistence/state layer in the
-// app yet (see backlog, and brief 001's explicit non-goal: this cycle wires
-// *within-session* answers through, not across app restarts). Brief 001's own
-// assumption was that these only ever change while the screen reading them is
-// unmounted (onboarding is a straight-line stack, Home/Care only mount after
-// it) - true for onboarding itself, but brief 002's FAB quick-log breaks that
-// assumption on purpose: it edits sleep/cycle from a sheet opened *on top of*
-// an already-mounted, already-focused Home or Care, which needs to see the
-// new number the instant the sheet closes, not on some later unrelated
-// re-render. Hence the small notify/subscribe layer below - still not a real
-// store (no selectors, no persistence), just enough so a screen can ask to be
-// told "something that feeds the energy composite changed." Replace with the
-// real profile store (expo-secure-store, per decisions.md 2026-09-18) when
-// persistence is actually built.
+// Write-through module state (ADR 002, 2026-12-18 implementation): every
+// setter still updates the in-memory variable synchronously (so a screen
+// reading it right after calling a setter always sees the new value,
+// zero-latency, same as before) AND fires an async write of the *whole*
+// profile object to AsyncStorage under `soma.profile.v1` - one JSON blob,
+// always rewritten in full, never a per-field key (ADR 002 section 4). The
+// pub/sub layer below (subscribeOnboardingProfile/notify) is untouched - it
+// already correctly solves brief 002's FAB-over-mounted-Home/Care problem,
+// ADR 002 explicitly keeps it rather than swapping in a state library.
+//
+// Bootstrap: call `hydrateOnboardingProfile()` once, before the navigator
+// decides its first real route (see RootNavigator.tsx/SplashScreen.tsx) -
+// it reads the stored blob (if any) straight into these same module
+// variables, the same ones every getter below already reads from
+// synchronously. No screen needs to know hydration happened; they just see
+// already-populated getters by the time they mount.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BirthDate } from './biorhythm';
 import type { CalendarDate } from '../components/CalendarRangePicker';
 import type { SupportOptionId } from '../i18n/dictionaries/onboarding';
+
+const STORAGE_KEY = 'soma.profile.v1';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -36,6 +41,12 @@ export type Gender = 'female' | 'male';
 export type SleepSchedule = { bedtimeMin: number; waketimeMin: number };
 export type CycleRange = { start: CalendarDate; end: CalendarDate };
 
+// Tier A (ADR 002 section 1) - name/email added to this tier 2026-12-15,
+// same reasoning and same storage as every other field below: there's
+// nowhere else in the product that could sensibly hold them, and the
+// prototype can't read a value back on Home that it never kept.
+let name: string | null = null;
+let email: string | null = null;
 let gender: Gender | null = null;
 let birthDate: BirthDate | null = null;
 let sleep: SleepSchedule | null = null;
@@ -67,8 +78,43 @@ let todayMoodIndex: number | null = null;
 // work exists to read it.
 let supportAreas: SupportOptionId[] = [];
 
+// Whole-object snapshot written to AsyncStorage on every setter call (ADR
+// 002 section 4 - "одним сериализованным объектом профиля, не по полю").
+// Fire-and-forget: a failed write (quota, private-browsing storage block on
+// web, etc.) shouldn't throw inside a screen's onPress handler - the
+// in-memory value (already updated before this runs) is still correct for
+// the rest of this session either way, only cross-restart persistence is
+// at risk, and there's nothing actionable a screen could do about a failed
+// background write anyway.
+function persist() {
+  const snapshot = { name, email, gender, birthDate, sleep, cycleRange, cycleNotApplicable, todayMoodIndex, supportAreas };
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)).catch(() => {});
+}
+
+export function setOnboardingName(value: string) {
+  name = value;
+  notify();
+  persist();
+}
+
+export function getOnboardingName() {
+  return name;
+}
+
+export function setOnboardingEmail(value: string) {
+  email = value;
+  notify();
+  persist();
+}
+
+export function getOnboardingEmail() {
+  return email;
+}
+
 export function setOnboardingGender(value: Gender) {
   gender = value;
+  notify();
+  persist();
 }
 
 export function getOnboardingGender() {
@@ -98,6 +144,7 @@ export function profileStepTotal() {
 export function setOnboardingBirthDate(value: BirthDate) {
   birthDate = value;
   notify();
+  persist();
 }
 
 export function getOnboardingBirthDate() {
@@ -107,6 +154,7 @@ export function getOnboardingBirthDate() {
 export function setOnboardingSleep(value: SleepSchedule) {
   sleep = value;
   notify();
+  persist();
 }
 
 export function getOnboardingSleep() {
@@ -117,6 +165,7 @@ export function setOnboardingCycleRange(range: CycleRange) {
   cycleRange = range;
   cycleNotApplicable = false;
   notify();
+  persist();
 }
 
 // The cycle step's "У меня сейчас нет регулярного цикла" button (brief 001)
@@ -126,6 +175,7 @@ export function setOnboardingCycleNotApplicable() {
   cycleRange = null;
   cycleNotApplicable = true;
   notify();
+  persist();
 }
 
 export function getOnboardingCycle(): { range: CycleRange | null; notApplicable: boolean } {
@@ -135,6 +185,7 @@ export function getOnboardingCycle(): { range: CycleRange | null; notApplicable:
 export function setOnboardingSupportAreas(ids: SupportOptionId[]) {
   supportAreas = ids;
   notify();
+  persist();
 }
 
 export function getOnboardingSupportAreas() {
@@ -144,8 +195,91 @@ export function getOnboardingSupportAreas() {
 export function setTodayMood(index: number) {
   todayMoodIndex = index;
   notify();
+  persist();
 }
 
 export function getTodayMood() {
   return todayMoodIndex;
+}
+
+// RootNavigator's bootstrap gate (ADR 002 section 3) - "онбординг пройден
+// достаточно, чтобы открыть Main сразу" needs a real rule, not "any field at
+// all": a birth date plus at least one profile-mini-flow answer (sleep,
+// cycle, or mood), mirroring the same steps profileStepTotal() counts. A
+// birth date alone (e.g. only entered via Home/Care's "Указать дату
+// рождения" ghost-state invite, decisions.md 2026-11-21/22 #2) is a real
+// answer but not "finished onboarding" - that invite is explicitly a
+// one-field shortcut into the biorhythm layer, not a stand-in for having
+// gone through the mini-flow at all.
+export function isProfileReadyForMain(): boolean {
+  if (!birthDate) return false;
+  const cycleAnswered = includesCycleStep() && (cycleRange !== null || cycleNotApplicable);
+  return sleep !== null || cycleAnswered || todayMoodIndex !== null;
+}
+
+// Bootstrap read (ADR 002 section 3) - the one async read in this whole
+// module, meant to run exactly once, before RootNavigator/SplashScreen
+// decide the first real route. Deliberately does NOT go through the
+// individual setters above (would mean N redundant persist() writes of the
+// same blob being read back in, plus N notify() calls before any listener
+// could possibly exist yet) - assigns the module variables directly, then
+// notifies once at the end so this stays safe to call even if some screen
+// somehow already mounted and subscribed first.
+export async function hydrateOnboardingProfile(): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<{
+      name: string | null;
+      email: string | null;
+      gender: Gender | null;
+      birthDate: BirthDate | null;
+      sleep: SleepSchedule | null;
+      cycleRange: CycleRange | null;
+      cycleNotApplicable: boolean;
+      todayMoodIndex: number | null;
+      supportAreas: SupportOptionId[];
+    }>;
+    name = parsed.name ?? null;
+    email = parsed.email ?? null;
+    gender = parsed.gender ?? null;
+    birthDate = parsed.birthDate ?? null;
+    sleep = parsed.sleep ?? null;
+    cycleRange = parsed.cycleRange ?? null;
+    cycleNotApplicable = parsed.cycleNotApplicable ?? false;
+    todayMoodIndex = parsed.todayMoodIndex ?? null;
+    supportAreas = parsed.supportAreas ?? [];
+  } catch {
+    // Corrupt/unreadable blob - treat exactly like "no profile ever saved"
+    // (variables are already at their fresh-install defaults) rather than
+    // crashing the whole app before its first screen even renders.
+  } finally {
+    notify();
+  }
+}
+
+// "Сбросить профиль и пройти онбординг заново" (ADR 002 section 5, her own
+// direct product requirement - a demo/portfolio build must always have an
+// in-app way back to a clean slate). Clears only this module's own key -
+// `soma.language` (i18n/LanguageContext.tsx) is a device/interface setting,
+// not profile data, and must survive a profile reset untouched (her
+// explicit ask, same ADR section).
+export async function resetOnboardingProfile(): Promise<void> {
+  name = null;
+  email = null;
+  gender = null;
+  birthDate = null;
+  sleep = null;
+  cycleRange = null;
+  cycleNotApplicable = false;
+  todayMoodIndex = null;
+  supportAreas = [];
+  try {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Same reasoning as persist() - a failed clear shouldn't block the user
+    // from being navigated back to onboarding; in-memory state (what every
+    // screen actually reads from) is already reset regardless.
+  }
+  notify();
 }

@@ -14,8 +14,9 @@ import { BottomBar } from '../components/BottomBar';
 // "Analytics" being the kit's internal English name for what the product
 // copy calls "Статистика", per the kit's English-internal-naming
 // convention). Figma's bar has no "Profile" tab at all - not carried
-// forward here; where profile access lives is still an open question for a
-// later screen, not decided by this change.
+// forward here. Profile access is resolved (persistence brief, 2026-12-18):
+// a top-level Stack.Screen in RootNavigator, reached from Home's header
+// avatar, not a 5th tab here - see ProfileScreen.tsx/RootNavigator.tsx.
 const Tab = createBottomTabNavigator();
 
 export function MainTabs() {
