@@ -12,6 +12,8 @@ import { SoundIcon } from '../components/icons/SoundIcon';
 import { PauseIcon } from '../components/icons/PauseIcon';
 import { PlayIcon } from '../components/icons/PlayIcon';
 import { StarsBackground } from '../components/StarsBackground';
+import { BREATHING_PRACTICE_ID } from '../content/breathing';
+import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
 import { useT } from '../i18n/useT';
 
 const TOTAL_CYCLES = 6;
@@ -70,7 +72,17 @@ export function BreathingSessionScreen({ navigation, route }: any) {
   const title: string = p.title ?? t('breathing.defaultTitle');
 
   const [paused, setPaused] = useState(true);
-  const [saved, setSaved] = useState(false);
+  // ADR 002 section 8 / specs/001 section 9 ("Favorites") - was a plain
+  // local useState with no persistence/id behind it at all (this screen's
+  // own prior comment on this control, now outdated: "a persistent saved/
+  // liked flag, not a transient press ripple" was aspirational, not yet
+  // true - see ADR 002 section 8's own grep-verified note on this exact
+  // button). Now a real toggle against lib/favorites.ts, using the id gap
+  // content/breathing.ts's BREATHING_PRACTICE_ID closes.
+  const favId = makeFavoriteId('breathing', BREATHING_PRACTICE_ID);
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
+  const saved = isFavorite(favId);
   const [muted, setMuted] = useState(false);
   const [completedCycles, setCompletedCycles] = useState(0);
   const [currentFraction, setCurrentFraction] = useState(0);
@@ -113,7 +125,7 @@ export function BreathingSessionScreen({ navigation, route }: any) {
       <View style={styles.controls}>
         <Pressable
           style={[styles.outlineButton, saved && styles.outlineButtonActive]}
-          onPress={() => setSaved((v) => !v)}
+          onPress={() => toggleFavorite(favId)}
           hitSlop={8}
         >
           <BookmarkIcon size={BOOKMARK_SIZE} color={saved ? colors.bg0 : colors.violet400} />

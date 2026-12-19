@@ -1,11 +1,15 @@
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors, fontFamily, radius, glow } from '../theme';
 import { CloseIcon } from '../components/icons/CloseIcon';
+import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { GradientIcon } from '../components/icons/GradientIcon';
 import { StarsBackground } from '../components/StarsBackground';
 import { MEDITATIONS } from '../content/meditations';
+import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
+import { FEATURE_FAVORITES } from '../lib/featureFlags';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -24,12 +28,30 @@ export function MeditationInfoScreen({ navigation, route }: any) {
   const id = route?.params?.id;
   const meditation = MEDITATIONS.find((m) => m.id === id) ?? MEDITATIONS[0];
 
+  // ADR 002 section 8 / specs/001 section 9 ("Favorites") - "то же самое -
+  // на экране самой практики... не только в списке: если человек уже
+  // внутри практики и решает «хочу вернуться к этому», не нужно
+  // возвращаться в список, чтобы это отметить."
+  const favId = makeFavoriteId('meditation', meditation.id);
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
+  const saved = isFavorite(favId);
+
   return (
     <Animated.View style={styles.container} entering={FadeIn.duration(550).easing(Easing.inOut(Easing.cubic))}>
       <StarsBackground width={screenWidth} height={screenHeight} />
       <Pressable style={[styles.closeButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
         <CloseIcon />
       </Pressable>
+      {FEATURE_FAVORITES ? (
+        <Pressable
+          style={[styles.bookmarkButton, { top: insets.top + 16 }, saved && styles.bookmarkButtonActive]}
+          onPress={() => toggleFavorite(favId)}
+          hitSlop={8}
+        >
+          <BookmarkIcon size={18} color={saved ? colors.bg0 : colors.violet400} />
+        </Pressable>
+      ) : null}
 
       <View style={[styles.circleWrap, { marginTop: insets.top + 96 }]}>
         <View style={styles.circle}>
@@ -73,6 +95,26 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Same outline-button recipe as BreathingSessionScreen's own bookmark
+  // control (её явный spec 2026-08-28) - opaque fill at rest so the
+  // starfield doesn't show through, violet border/glow until toggled on.
+  bookmarkButton: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.violet400,
+    backgroundColor: colors.bg0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 0px 12px rgba(139,124,246,0.5)',
+  },
+  bookmarkButtonActive: {
+    backgroundColor: colors.violet400,
   },
   circleWrap: {
     alignItems: 'center',

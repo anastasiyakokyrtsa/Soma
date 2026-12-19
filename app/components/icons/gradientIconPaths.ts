@@ -238,6 +238,22 @@ export const gradientIconPaths = {
       },
     ],
   }),
+  // Care's "Избранное" NavChip (ADR 002 section 8 / specs/001 section 9) -
+  // the gradient-fill variant of the kit's bookmark glyph (icons-clean/
+  // bookmark.svg, same path data as components/icons/BookmarkIcon.tsx,
+  // which stays a plain solid-color icon for the per-card/per-screen save
+  // toggle). NavChip's `icon` prop only takes a GradientIconName, so the
+  // chip-row entry point needs this gradient version even though the save
+  // toggle itself doesn't.
+  bookmark: icon({
+    viewBox: '23.76 17.76 36.24 47.24',
+    gradient: { x1: 30.28, y1: 22.96, x2: 54.93, y2: 59.81 },
+    paths: [
+      {
+        d: 'M53.7333 59.5999L41.9999 49.3332L30.2666 59.5999V27.3332C30.2666 25.7126 31.5793 24.3999 33.1999 24.3999H50.7999C52.4206 24.3999 53.7333 25.7126 53.7333 27.3332V59.5999Z',
+      },
+    ],
+  }),
 } satisfies Record<string, GradientIconDef>;
 
 export type GradientIconName = keyof typeof gradientIconPaths;

@@ -21,6 +21,7 @@ import {
   resetOnboardingProfile,
 } from '../lib/onboardingProfile';
 import { clearJournalEntries } from '../lib/journalEntries';
+import { clearFavorites } from '../lib/favorites';
 
 // Full "Профиль" screen (ADR 002/persistence brief, 2026-12-18) - reached
 // from Home's own header avatar (HomeScreen.tsx's ProfileIcon, previously
@@ -103,6 +104,11 @@ export function ProfileScreen({ navigation }: any) {
     // half-reset the ADR argues against. resetOnboardingProfile() itself
     // is untouched - Journal is a separate store with its own key.
     await clearJournalEntries();
+    // Same key-list update, ADR 002 section 8 ("и favorites") - Favorites
+    // is a separate store with its own key too; a reset that left someone
+    // else's saved practices behind would be the same inconsistent
+    // half-reset on a third key.
+    await clearFavorites();
     // Clears the whole stack, not just a `navigate` on top of it - Home/
     // Profile/whatever else was pushed must not still be reachable via back
     // after a reset (ADR 002 section 5: a demo reset has to actually land

@@ -6,9 +6,12 @@ import { colors, fontFamily } from '../theme';
 import { CloseIcon } from '../components/icons/CloseIcon';
 import { PauseIcon } from '../components/icons/PauseIcon';
 import { PlayIcon } from '../components/icons/PlayIcon';
+import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { StarsBackground } from '../components/StarsBackground';
 import { STORIES } from '../content/stories';
 import { useTimedReveal, estimateReadMs } from '../lib/useTimedReveal';
+import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
+import { FEATURE_FAVORITES } from '../lib/featureFlags';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -42,6 +45,15 @@ export function StoryReaderScreen({ navigation, route }: any) {
   const id = route?.params?.id;
   const story = STORIES.find((s) => s.id === id) ?? STORIES[0];
   const sentences = story.sentences[language];
+
+  // ADR 002 section 8 / specs/001 section 9 ("Favorites") - stories have no
+  // separate info screen (StoriesListScreen opens straight into this
+  // reader), so this is their only practice-level save point besides the
+  // list card.
+  const favId = makeFavoriteId('story', story.id);
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
+  const saved = isFavorite(favId);
 
   const [paused, setPaused] = useState(false);
   const { revealed, finished } = useTimedReveal(
@@ -86,9 +98,19 @@ export function StoryReaderScreen({ navigation, route }: any) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.iconButton}>
           <CloseIcon size={18} />
         </Pressable>
-        <Pressable onPress={() => setPaused((v) => !v)} hitSlop={8} style={styles.iconButton}>
-          {paused ? <PlayIcon size={16} color={colors.textPrimary} /> : <PauseIcon size={16} color={colors.textPrimary} />}
-        </Pressable>
+        <View style={styles.topRowRightGroup}>
+          {/* ADR 002 section 8 / specs/001 section 9 - same save control as
+              every other practice screen, just placed in this screen's own
+              top icon row since it has no separate controls strip. */}
+          {FEATURE_FAVORITES ? (
+            <Pressable onPress={() => toggleFavorite(favId)} hitSlop={8} style={[styles.iconButton, saved && styles.iconButtonActive]}>
+              <BookmarkIcon size={16} color={saved ? colors.bg0 : colors.textPrimary} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => setPaused((v) => !v)} hitSlop={8} style={styles.iconButton}>
+            {paused ? <PlayIcon size={16} color={colors.textPrimary} /> : <PauseIcon size={16} color={colors.textPrimary} />}
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -136,6 +158,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  topRowRightGroup: {
+    flexDirection: 'row',
+    gap: 12,
+  },
   iconButton: {
     width: 36,
     height: 36,
@@ -143,6 +169,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Same toggled-on "fill violet, flip glyph dark" treatment as the
+  // bookmark control elsewhere in Care (BreathingSessionScreen/
+  // MeditationInfoScreen) - a distinct style from the plain `iconButton`
+  // background since this is the one icon in this row that's a persistent
+  // toggle, not a transient press.
+  iconButtonActive: {
+    backgroundColor: colors.violet400,
   },
   title: {
     fontFamily: fontFamily.bold,

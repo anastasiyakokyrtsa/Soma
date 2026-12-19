@@ -34,3 +34,17 @@ export const FEATURE_CARE_PRACTICES = true;
 // cycle), a materially different risk/completeness profile than the
 // meditation/story flows.
 export const FEATURE_TEA_FULL_CATEGORIES = true;
+
+// ADR 002 section 8 / specs/001 section 9 ("Favorites") - the bookmark
+// toggle on meditation/story list+info screens + the "Избранное" chip and
+// list screen in Care, now that the write-through persistence layer the
+// ADR required as a precondition exists (lib/favorites.ts). `true` =
+// shipped; flip to `false` to instantly fall back to the previous state
+// (meditation/story cards with no bookmark at all, no "Избранное" chip/
+// screen) without a code revert. Doesn't gate BreathingSessionScreen's own
+// bookmark control, which already existed before this feature (its
+// comment there used to call it "a persistent saved/liked flag" even
+// though nothing actually persisted it yet - ADR 002 section 8's own
+// grep-verified finding) - this flag only controls the brand-new surfaces
+// this cycle adds, not that pre-existing control's real wiring.
+export const FEATURE_FAVORITES = true;

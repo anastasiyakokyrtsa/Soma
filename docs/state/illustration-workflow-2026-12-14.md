@@ -650,3 +650,211 @@ changed:
    guarantee of matching style output.
 4. Added an explicit statement that final visual approval rests with the
    owner regardless of checklist results.
+
+---
+
+## Revision 2026-12-19 — style pivot to "Inner Cosmos" particle rendering
+
+**Owner decision, closed.** After trialling the section-2 hairline/vein-line
+prompts against the shipped `camomille.png`/`melissa.png` convention and
+finding them visually off (too pale, solid-filled leaf bodies instead of
+open linework, soft blurred glow instead of sharp point-highlights — see the
+chat record for the full diagnostic trail), the owner tried a different,
+more general prompt template she already had — a particle-reconstruction
+style ("Inner Cosmos") built around preserving an uploaded reference image's
+exact geometry while rendering it as a luminous violet particle swarm. The
+result ranked as her best lemongrass attempt yet. Given a choice between (a)
+forcing the particle-prone result back toward the original hairline/vein
+convention, (b) moving the *entire* tea-illustration family — including
+redoing the 2 already-shipped `camomille.png`/`melissa.png` — onto this
+particle style, or (c) a side-by-side mockup first, she chose **(b): full
+pivot, redo the shipped pair too.** This supersedes the hairline/vein-line
+style brief in section 1 and the 13 prompts in section 2 below — those stay
+in the document as a historical record of the earlier (rejected) direction,
+not as current instructions.
+
+**A workflow insight worth keeping, found by trial, not planned:** the
+best result came from a *two-pass* process, not a single text-only prompt —
+(1) generate a first attempt from the text prompt alone, (2) re-run the
+particle-template prompt a second time *with that first attempt attached as
+the reference image*, explicitly asking it to fix specific named flaws
+(too-pale color, solid fill instead of open linework, glow smeared along the
+whole line instead of sitting only at sparse points, grain texture). Pass 2
+used pass 1 as its own geometric anchor and fixed the remaining style flaws
+on top of it. Recommended default for every herb below: don't expect a
+single-shot prompt to nail it — plan for 1-2 refinement passes per herb,
+feeding the previous attempt back in as the reference image each time.
+
+### Master template A — WITH a reference image (for camomille + melissa redo)
+
+Use this for the 2 already-shipped herbs, attaching the existing shipped PNG
+(`app/assets/tea/camomille.png` or `melissa.png`) as the uploaded reference
+image, so the already-approved silhouette/pose/composition is preserved and
+only the *rendering material* changes from hairline ink-line to particle
+swarm:
+
+```
+Create a premium atmospheric visual for the SOMA app, belonging to one
+consistent visual collection called "Inner Cosmos".
+
+The image must feel like a scientific visualization of an invisible inner
+system — a visualization of energy, rhythm, movement, signals, perception
+and interconnected processes — translated into an abstract cosmic language.
+
+VISUAL STYLE
+Deep, immersive, minimal cosmic atmosphere. Abstract luminous particle
+visualization made from thousands of tiny individual light particles. The
+reference image defines the exact identity, proportions, geometry,
+silhouette, construction and overall shape of the main object. Preserve the
+recognizable physical structure of the reference object. Do not redesign,
+reinterpret, deform or stylize its geometry. The main object should look as
+if the original physical object has been reconstructed entirely from
+luminous particles and fine violet light. The object itself is the primary
+visual phenomenon. Particles form the object's surfaces, edges and
+structural details while maintaining the original geometry. The particles
+must feel organic and physically distributed, never like a regular dotted
+pattern or digital grid. Particle density varies naturally: some areas are
+dense and luminous, other areas dissolve gradually into darkness.
+
+GEOMETRIC ACCURACY — CRITICAL
+The geometry of the reference object (this specific plant's silhouette,
+stem/leaf/flower layout and proportions) must be preserved with very high
+precision. Do NOT redesign the plant, change which leaves/flowers it has, or
+alter its pose/composition. Maintain the exact aspect ratio, crop and scale
+relationship to the frame as the reference image. The composition should
+feel like the same illustration translated into the new particle material,
+not a different illustration inspired by it.
+
+PARTICLES AND GLOW — CRITICAL, this is where the last attempt went wrong
+Most of each stem/leaf/petal line must read as a calm, moderate-saturation
+violet-indigo — NOT bright, NOT glowing, NOT neon along its full length.
+Bright white-hot glow is reserved ONLY for small, sparse, specific points:
+flower centers, leaf tips, stem joints, bud tips — like a few scattered
+stars, not a glowing object. No grain, static, glitter or dust texture
+anywhere — every line/edge is smooth and clean, only the deliberate particle
+structure at the object's own edges, no added noise.
+
+COLOR PALETTE — LOCKED
+Background: extremely dark blue-black, approximately #050816. Main luminous
+color: #8B7CF6. Secondary violet: #A89CF8. Very light highlights may
+approach pale lavender/white-violet. The image must remain overwhelmingly
+violet/lavender/deep blue-black monochromatic. No green, cyan, blue neon,
+orange, red or yellow — even where the real plant is warm-colored (ginger,
+cinnamon, turmeric, clove), the warmth is implied by the plant's own shape,
+not by color.
+
+BACKGROUND
+Pure, extremely dark, spacious background, no visible starscape or
+astronomical environment, no decorative orbital rings/loops/trails/arcs
+around the object, no particle "garland" wrapping the plant. Large clean
+negative space around the object, matching the reference image's own
+margins.
+
+COMPOSITION
+Preserve the reference's exact orientation, scale and position in frame. No
+dramatic camera angle, no tilt, no rotation, no distortion.
+
+MATERIAL/RENDERING
+Made of light particles and luminous dust, not solid material — weightless,
+suspended. Avoid glossy/plastic/metallic/glass/photoreal/painterly/
+watercolor treatments.
+
+NEGATIVE PROMPT
+no solid fill, no gradient-shaded leaf bodies, no glow running along the
+full length of a line, no grain/static/glitter/dust texture, no large
+starburst/explosion glow, no distorted or redesigned geometry, no
+decorative orbital rings or garlands around the object, no text/numbers/
+labels/watermark, no hands/teacups/teapots/other objects — plant only, no
+second accent color (no pink/cyan/turquoise), no green/yellow/orange/red/
+brown, no photographic or painterly realism, no watercolor or paper
+texture, no background stars/galaxy/constellations.
+
+SUBJECT: Use the uploaded reference image (the existing approved Soma
+[camomile / melissa] tea illustration) as the exact geometric and
+compositional reference. Recreate this same plant faithfully in the SOMA
+particle language described above — same pose, same crop, same silhouette —
+only the rendering material changes, from ink-line illustration to violet
+particle-light reconstruction.
+```
+
+### Master template B — NO reference image (for the 13 new herbs)
+
+Same locked house style as template A, but without the reference-image
+mechanism (there's no existing shipped art for these yet) — the SUBJECT
+line carries the botanical description instead, reusing the exact plant
+descriptions already written in section 2 above (still accurate, only the
+rendering-material instructions around them have changed):
+
+```
+Create a premium atmospheric visual for the SOMA app, belonging to one
+consistent visual collection called "Inner Cosmos".
+
+The image must feel like a scientific visualization of an invisible inner
+system, translated into an abstract cosmic language.
+
+VISUAL STYLE
+Deep, immersive, minimal cosmic atmosphere. Abstract luminous particle
+visualization made from thousands of tiny individual light particles,
+reconstructing a single botanical subject. The particles must feel organic
+and physically distributed, never a regular dotted pattern or digital grid.
+Particle density varies naturally: dense and luminous at structural edges,
+dissolving gradually into darkness elsewhere.
+
+PARTICLES AND GLOW — CRITICAL
+Most of each stem/leaf/petal/root line must read as a calm, moderate-
+saturation violet-indigo — NOT bright, NOT glowing, NOT neon along its full
+length. Bright white-hot glow is reserved ONLY for small, sparse, specific
+points: flower centers, leaf tips, stem joints, bud tips, root tip — like a
+few scattered stars, not a glowing object. No grain, static, glitter or
+dust texture anywhere — smooth and clean particle edges only.
+
+COLOR PALETTE — LOCKED
+Background: extremely dark blue-black, approximately #050816. Main luminous
+color: #8B7CF6. Secondary violet: #A89CF8. Very light highlights may
+approach pale lavender/white-violet. Overwhelmingly violet/lavender/deep
+blue-black monochromatic. No green, cyan, blue neon, orange, red or yellow —
+even for warm-colored plants (ginger, cinnamon, turmeric, clove), the
+warmth is implied by the plant's own shape, not by color.
+
+BACKGROUND
+Pure, extremely dark, spacious background, no visible starscape, no
+decorative orbital rings/loops/trails/garlands around the object. Large
+clean negative space.
+
+COMPOSITION
+One clear central plant, naturalistic asymmetric diagonal lean, not
+centered or symmetrical, generous dark negative space, tall portrait crop
+(roughly 1:2 to 1:3 width-to-height, let the plant's own silhouette decide
+the final trim). Near-front-facing, no dramatic camera angle, no tilt.
+
+MATERIAL/RENDERING
+Made of light particles and luminous dust, not solid material — weightless,
+suspended. Avoid glossy/plastic/metallic/glass/photoreal/painterly/
+watercolor treatments.
+
+NEGATIVE PROMPT
+no solid fill, no gradient-shaded leaf bodies, no glow running along the
+full length of a line, no grain/static/glitter/dust texture, no large
+starburst/explosion glow, no decorative orbital rings or garlands, no text/
+numbers/labels/watermark, no hands/teacups/teapots/other objects — plant
+only, no second accent color (no pink/cyan/turquoise), no green/yellow/
+orange/red/brown, no photographic or painterly realism, no watercolor or
+paper texture, no background stars/galaxy/constellations.
+
+SUBJECT: [insert this herb's botanical description from section 2 above —
+e.g. for fireweed: "fireweed as a tall upright spike (raceme) of many small
+four-petaled flowers running up most of the stem, with narrow willow-like
+lance-shaped leaves alternating below the spike"]
+```
+
+**Practical sequencing:** run one herb to a finished, approved result (1-2
+passes, feeding the prior attempt back as reference each time per the
+workflow insight above) before moving to the next — same category-per-
+thread grouping from section 2 still applies for holding consistency.
+
+**Not yet done:** none of the 13 new herbs or the 2 redos are finished/
+approved as of this revision — lemongrass is mid-refinement (best attempt
+so far, not yet signed off). This section documents the template and
+decision, not completed art. `app/content/teaCategories.ts` and
+`TeaCeremonyScreen.tsx` are unchanged — integration still follows section 4
+once real files exist.

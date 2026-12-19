@@ -14,7 +14,7 @@ import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
 import { getOnboardingSleep, getOnboardingCycle, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { computeEnergy, getCyclePhase, type CyclePhase } from '../lib/energy';
-import { FEATURE_CARE_PRACTICES } from '../lib/featureFlags';
+import { FEATURE_CARE_PRACTICES, FEATURE_FAVORITES } from '../lib/featureFlags';
 
 // WF "Care" (Figma node 488:438, "How to do better") - 1:1 from get_design_context
 // + the kit's already-finished components (Resource Meter, Mini Ritual Tile,
@@ -261,6 +261,16 @@ export function CareScreen({ navigation }: any) {
             soonLabel={t('tea.soonBadge')}
           />
           <NavChip icon="cello" label={t('care.chipMusic')} available={false} soonLabel={t('tea.soonBadge')} />
+          {/* ADR 002 section 8 / specs/001 section 9 ("Favorites") - "ещё
+              один NavChip в уже существующем ряду чипов... разместить его
+              последним в ряду, после «Музыка», не первым: это личное,
+              растущее со временем место, а не категория практик сама по
+              себе." Not gated by FEATURE_CARE_PRACTICES - Favorites is its
+              own flag/workstream, independent of the meditation/story
+              content flows. */}
+          {FEATURE_FAVORITES ? (
+            <NavChip icon="bookmark" label={t('favorites.chipLabel')} onPress={() => navigation.navigate('Favorites')} />
+          ) : null}
         </View>
 
         <View style={[styles.section, { marginTop: GAP.chipsToTea }]}>

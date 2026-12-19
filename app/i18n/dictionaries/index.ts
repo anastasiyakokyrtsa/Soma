@@ -12,6 +12,7 @@ import { focusRecommendations } from './focusRecommendations';
 import { profile } from './profile';
 import { articlesList } from './articlesList';
 import { journal } from './journal';
+import { favorites } from './favorites';
 
 // Namespaced by screen/area so screen files only ever touch their own
 // section - adding a new screen's translations never risks a merge
@@ -32,6 +33,7 @@ export const dictionaries = {
     profile: profile.ru,
     journal: journal.ru,
     articlesList: articlesList.ru,
+    favorites: favorites.ru,
   },
   en: {
     common: common.en,
@@ -48,5 +50,6 @@ export const dictionaries = {
     profile: profile.en,
     journal: journal.en,
     articlesList: articlesList.en,
+    favorites: favorites.en,
   },
 };

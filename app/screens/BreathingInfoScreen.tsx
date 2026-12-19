@@ -1,10 +1,15 @@
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors, fontFamily, radius, glow } from '../theme';
 import { BreathingOrb, ORB_TOP_OFFSET } from '../components/BreathingOrb';
 import { CloseIcon } from '../components/icons/CloseIcon';
+import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { StarsBackground } from '../components/StarsBackground';
+import { BREATHING_PRACTICE_ID } from '../content/breathing';
+import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
+import { FEATURE_FAVORITES } from '../lib/featureFlags';
 import { useT } from '../i18n/useT';
 
 // WF 25 "Breathing session - Info" - the practice the "Дыхание" Mini Ritual
@@ -28,6 +33,18 @@ export function BreathingInfoScreen({ navigation, route }: any) {
   const durationLabel: string = p.durationLabel ?? t('breathing.defaultDuration');
   const description: string = p.description ?? t('breathing.defaultDescription');
 
+  // ADR 002 section 8 / specs/001 section 9 ("Favorites") - the gap the ADR
+  // flagged (breathing had no stable id at all) closed via
+  // content/breathing.ts's BREATHING_PRACTICE_ID. Same "also on the
+  // practice's own info screen, not only in a list" rule as
+  // MeditationInfoScreen - this app's only breathing practice has no list
+  // screen at all, so this is its sole practice-level save point besides
+  // the session screen itself.
+  const favId = makeFavoriteId('breathing', BREATHING_PRACTICE_ID);
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
+  const saved = isFavorite(favId);
+
   return (
     // Единый fade-in вход по всему приложению (2026-09-06: "на всех
     // экранах должен быть такой переход для единообразия") - см. HomeScreen.
@@ -36,6 +53,15 @@ export function BreathingInfoScreen({ navigation, route }: any) {
       <Pressable style={[styles.closeButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
         <CloseIcon />
       </Pressable>
+      {FEATURE_FAVORITES ? (
+        <Pressable
+          style={[styles.bookmarkButton, { top: insets.top + 16 }, saved && styles.bookmarkButtonActive]}
+          onPress={() => toggleFavorite(favId)}
+          hitSlop={8}
+        >
+          <BookmarkIcon size={18} color={saved ? colors.bg0 : colors.violet400} />
+        </Pressable>
+      ) : null}
 
       {/* Fixed offset from the top, not centered in the leftover flex space
           above the card - centering made the orb sit higher here than on
@@ -76,6 +102,25 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Same outline-button recipe as BreathingSessionScreen's own bookmark
+  // control (её явный spec 2026-08-28).
+  bookmarkButton: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.violet400,
+    backgroundColor: colors.bg0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 0px 12px rgba(139,124,246,0.5)',
+  },
+  bookmarkButtonActive: {
+    backgroundColor: colors.violet400,
   },
   orbWrap: {
     alignItems: 'center',

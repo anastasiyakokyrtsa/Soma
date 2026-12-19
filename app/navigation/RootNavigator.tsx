@@ -42,6 +42,7 @@ import { StoryReaderScreen } from '../screens/StoryReaderScreen';
 import { JournalEntryEditorScreen } from '../screens/JournalEntryEditorScreen';
 import { JournalEntryViewScreen } from '../screens/JournalEntryViewScreen';
 import { StoryCompleteScreen } from '../screens/StoryCompleteScreen';
+import { FavoritesScreen } from '../screens/FavoritesScreen';
 
 // Single stack for the whole app: splash -> onboarding -> "Main" (the tab
 // navigator). Splash auto-advances (see SplashScreen.tsx); AboutApp3 calls
@@ -160,6 +161,9 @@ export function RootNavigator() {
             left without a finish" (same idea MeditationComplete already
             covers, see StoryCompleteScreen.tsx). */}
         <Stack.Screen name="StoryComplete" component={StoryCompleteScreen} />
+        {/* Pushed from Care's "Избранное" chip (last chip in the practice-
+            chip row, ADR 002 section 8 / specs/001 section 9). */}
+        <Stack.Screen name="Favorites" component={FavoritesScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
