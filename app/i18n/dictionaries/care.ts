@@ -1,8 +1,6 @@
 export const care = {
   ru: {
-    headingLine1: 'Твое состояние',
-    headingLine2: 'сегодня изменчиво',
-    headingA11y: 'Твое состояние сегодня изменчиво',
+    headingTitle: 'Твое состояние сегодня изменчиво',
     subtitle: 'Дай себе мягкое восстановление',
     lowEnergy: 'Низкий ресурс',
     mediumEnergy: 'Средний ресурс',
@@ -63,9 +61,7 @@ export const care = {
     allArticles: 'Все статьи',
   },
   en: {
-    headingLine1: 'Your energy',
-    headingLine2: 'shifts today',
-    headingA11y: 'Your energy shifts today.',
+    headingTitle: 'Your energy shifts today',
     subtitle: 'Give yourself space to recover.',
     lowEnergy: 'Low energy',
     mediumEnergy: 'Medium energy',

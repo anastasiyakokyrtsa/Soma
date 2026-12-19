@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import Svg, { Text as SvgText, Defs, LinearGradient as SvgLinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
-import { colors, fontFamily, gradients, radius } from '../theme';
+import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
+import { colors, fontFamily, radius } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { GradientIcon, type GradientIconName } from '../components/icons/GradientIcon';
+import { GradientHeading } from '../components/GradientHeading';
 import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
 import { getOnboardingBirthDate, subscribeOnboardingProfile } from '../lib/onboardingProfile';
@@ -87,18 +88,27 @@ export function AnalyticsScreen({ navigation }: any) {
         contentContainerStyle={{ paddingTop: insets.top + 40, paddingHorizontal: 20, paddingBottom: scrollBottomPadding }}
         showsVerticalScrollIndicator={false}
       >
-        <Svg width="100%" height={40}>
-          <Defs>
-            <SvgLinearGradient id="analyticsTitleGrad" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset={gradients.headingText.locations[0]} stopColor={gradients.headingText.colors[0]} />
-              <Stop offset={gradients.headingText.locations[1]} stopColor={gradients.headingText.colors[1]} />
-              <Stop offset={gradients.headingText.locations[2]} stopColor={gradients.headingText.colors[2]} />
-            </SvgLinearGradient>
-          </Defs>
-          <SvgText x="50%" y="32" fontSize={32} fontFamily={fontFamily.bold} textAnchor="middle" fill="url(#analyticsTitleGrad)">
-            {t('analytics.title')}
-          </SvgText>
-        </Svg>
+        {/* 2026-12-19 (audit finding - SvgText ignores the OS "larger text"
+            setting entirely, see GradientHeading.tsx): this used to be a
+            single-line, fixed-size SvgText, centered with x="50%" +
+            textAnchor="middle" regardless of how wide the text actually
+            was. "Аналитика" fits comfortably at the normal font scale, but
+            a Chromium screenshot at a strongly simulated larger fontScale
+            (2.3x, an accessibility-range size) showed it clipped on *both*
+            edges once the literal fontSize grew without the container
+            ever re-checking whether it still fit. Shares Home's/Care's own
+            measure-and-wrap technique now via GradientHeading, so it wraps
+            to 2 lines rather than overflowing if a translation or a very
+            large font scale ever makes it too wide for one. */}
+        <GradientHeading
+          text={t('analytics.title')}
+          fontSize={32}
+          fontFamily={fontFamily.bold}
+          align="center"
+          width="100%"
+          gradientId="analyticsTitleGrad"
+          gradientDirection="horizontal"
+        />
 
         <View style={styles.grid}>
           {STATS.map((s) => (

@@ -3,6 +3,7 @@ import Svg, { Path, Line, Text as SvgText, Defs, RadialGradient, Stop, Rect, Fil
 import { colors, fontFamily, glow, radius } from '../theme';
 import type { SleepSchedule } from '../lib/onboardingProfile';
 import { useT } from '../i18n/useT';
+import { getFontScale } from '../lib/fontScale';
 
 // Replaces the two MoonSunCard instances that used to sit here
 // (specs/001-personalizatsiya-home-care-analytics.md section 2.6) - Moon/Sun
@@ -107,6 +108,12 @@ export function CircadianCard({
   const t = useT();
   const scale = Math.min(width, CARD_W) / CARD_W;
   const chartW = 280 * scale;
+  // Separate from `scale` above (card-width scaling, unrelated) - this is
+  // the OS "larger text" multiplier SvgText can't read on its own, see
+  // lib/fontScale.ts. Lower severity than the SvgText titles this same fix
+  // touches elsewhere (this is a small chart caption, not a screen
+  // headline), but the same root cause, so caught here too.
+  const fontScale = getFontScale();
   const ghost = sleep === null;
   const wakeHour = sleep ? wakeHourFromSchedule(sleep) : 0;
   const dipX = ghost ? 0 : (DIP_OFFSET_HOURS / WINDOW_HOURS) * chartW;
@@ -149,7 +156,7 @@ export function CircadianCard({
                 <Path d={buildPath(chartW)} fill="none" stroke={glow.chartViolet.color} strokeWidth={2} filter="url(#circadianGlow)" />
                 <Path d={buildPath(chartW)} fill="none" stroke={colors.violet300} strokeWidth={2} />
                 <Line x1={dipX} y1={0} x2={dipX} y2={CHART_H} stroke={colors.textSecondary} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="3 5" />
-                <SvgText x={dipX} y={14} fontSize={11} fontFamily={fontFamily.medium} fill={colors.textSecondary} textAnchor="middle">
+                <SvgText x={dipX} y={14 * fontScale} fontSize={11 * fontScale} fontFamily={fontFamily.medium} fill={colors.textSecondary} textAnchor="middle">
                   {t('home.circadianDipLabel', { time: dipClockLabel })}
                 </SvgText>
               </>

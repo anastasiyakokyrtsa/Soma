@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Text as SvgText, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -14,10 +13,11 @@ import Animated, {
   type SharedValue,
   type FrameInfo,
 } from 'react-native-reanimated';
-import { colors, glow, gradients, fontFamily, spacing } from '../../theme';
+import { colors, glow, fontFamily, spacing } from '../../theme';
 import { StepProgressRing } from '../../components/icons/StepProgressRing';
 import { ProgressRingCheckIcon } from '../../components/icons/ProgressRingCheckIcon';
 import { PersonalizationIllustration } from '../../components/PersonalizationIllustration';
+import { GradientHeading } from '../../components/GradientHeading';
 import { useT } from '../../i18n/useT';
 
 // "Настраиваем пространство" - the auto-advancing screen shown right after
@@ -157,25 +157,24 @@ export function PersonalizationScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
       >
         {phase === 'done' ? (
-          <Svg width="100%" height={32}>
-            <Defs>
-              <SvgLinearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset={gradients.headingText.locations[0]} stopColor={gradients.headingText.colors[0]} />
-                <Stop offset={gradients.headingText.locations[1]} stopColor={gradients.headingText.colors[1]} />
-                <Stop offset={gradients.headingText.locations[2]} stopColor={gradients.headingText.colors[2]} />
-              </SvgLinearGradient>
-            </Defs>
-            <SvgText
-              x="50%"
-              y="24"
-              fontSize={24}
-              fontFamily={fontFamily.semiBold}
-              textAnchor="middle"
-              fill="url(#titleGrad)"
-            >
-              {title}
-            </SvgText>
-          </Svg>
+          // 2026-12-19 (audit finding - SvgText ignores the OS "larger
+          // text" setting entirely, see GradientHeading.tsx): this used to
+          // be a single-line SvgText with no re-wrapping at all - a
+          // Chromium screenshot at a simulated larger fontScale showed it
+          // clipped on *both* edges (x="50%"+textAnchor="middle" centers
+          // regardless of how wide the scaled-up text actually is). Shares
+          // the same measure-and-wrap technique as Home's/Care's own
+          // gradient titles now, so a longer translation or a larger font
+          // scale wraps to 2 lines instead of overflowing past the screen.
+          <GradientHeading
+            text={title}
+            fontSize={24}
+            fontFamily={fontFamily.semiBold}
+            align="center"
+            width="100%"
+            gradientId="personalizationTitleGrad"
+            gradientDirection="horizontal"
+          />
         ) : (
           <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {title}

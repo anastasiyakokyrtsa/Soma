@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Text as SvgText, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily, gradients, glow } from '../theme';
+import { colors, fontFamily, glow } from '../theme';
 import { ResourceRing } from '../components/ResourceRing';
 import { MiniRitualTile } from '../components/MiniRitualTile';
 import { NavChip } from '../components/NavChip';
 import { ArticleLinkRow } from '../components/ArticleLinkRow';
 import { StarsBackground } from '../components/StarsBackground';
 import { TeaIllustrationSway } from '../components/TeaIllustrationSway';
+import { GradientHeading } from '../components/GradientHeading';
 import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
 import { getOnboardingSleep, getOnboardingCycle, subscribeOnboardingProfile } from '../lib/onboardingProfile';
@@ -113,7 +113,6 @@ export function CareScreen({ navigation }: any) {
   // bigger bottom inset. See HomeScreen.tsx's own comment for the full story.
   const bottomBarHeight = BAR_VIEWBOX_H * (Math.min(screenWidth, BAR_VIEWBOX_W) / BAR_VIEWBOX_W);
   const scrollBottomPadding = bottomBarHeight + insets.bottom + 60;
-
   return (
     // Единый fade-in вход по всему приложению (2026-09-06: "на всех
     // экранах должен быть такой переход для единообразия") - см. HomeScreen.
@@ -131,32 +130,27 @@ export function CareScreen({ navigation }: any) {
           {/* Settings matched to HomeScreen's own "Доброе утро" heading
               (GreetingHeading: fontSize 28, fontFamily.bold) - was 36/
               semiBold, her explicit ask 2026-08-20 ("заголовок сделай по
-              настройкам такой же как и на главном"). Y-positions/height
-              scaled down proportionally (28/36) from the original tuned
-              values, this title stays its own fixed 2-line SvgText split
-              (not HomeScreen's real-measured-wrap technique) since it's a
-              known fixed string, not a variable-length name. */}
-          {/* accessible+accessibilityLabel collapses this into one
-              screen-reader element reading the real title - same fix as
-              HomeScreen's GreetingHeading (audit finding #16, 2026-09-16):
-              SvgText has no guaranteed screen-reader support. */}
-          <View accessible accessibilityRole="header" accessibilityLabel={t('care.headingA11y')}>
-            <Svg width="100%" height={56}>
-              <Defs>
-                <SvgLinearGradient id="conditionGrad" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset={gradients.headingText.locations[0]} stopColor={gradients.headingText.colors[0]} />
-                  <Stop offset={gradients.headingText.locations[1]} stopColor={gradients.headingText.colors[1]} />
-                  <Stop offset={gradients.headingText.locations[2]} stopColor={gradients.headingText.colors[2]} />
-                </SvgLinearGradient>
-              </Defs>
-              <SvgText x="0" y="26" fontSize={28} fontFamily={fontFamily.bold} fill="url(#conditionGrad)">
-                {t('care.headingLine1')}
-              </SvgText>
-              <SvgText x="0" y="54" fontSize={28} fontFamily={fontFamily.bold} fill="url(#conditionGrad)">
-                {t('care.headingLine2')}
-              </SvgText>
-            </Svg>
-          </View>
+              настройкам такой же как и на главном").
+              2026-12-19 (audit finding - SvgText ignores the OS "larger
+              text" setting entirely, see GradientHeading.tsx): this used to
+              be its own fixed 2-line SvgText split (`care.headingLine1`/
+              `headingLine2`, two separate i18n strings, since renamed/
+              merged into one `headingTitle` string) on the theory that a
+              known fixed string doesn't need HomeScreen's real-measured-
+              wrap technique - true at the normal font scale, but a Chromium
+              screenshot at a simulated larger fontScale showed the 2nd line
+              clipped clean off the right edge once its literal fontSize
+              grew without re-wrapping. Now shares GreetingHeading's own
+              technique (via the extracted GradientHeading component) so it
+              reflows into however many lines it actually needs at any font
+              scale instead of a hardcoded 2. */}
+          <GradientHeading
+            text={t('care.headingTitle')}
+            fontSize={28}
+            fontFamily={fontFamily.bold}
+            width="100%"
+            gradientId="conditionGrad"
+          />
           <Text style={styles.subtitle}>{t('care.subtitle')}</Text>
         </View>
 

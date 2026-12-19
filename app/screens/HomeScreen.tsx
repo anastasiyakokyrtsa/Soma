@@ -22,6 +22,7 @@ import { dayParagraphs } from '../i18n/dictionaries/home';
 import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
+import { getFontScale } from '../lib/fontScale';
 
 // WF "Home v2" (Figma node 579:510) - 1:1 from get_design_context + the kit's
 // already-finished components (Biorhythm Chart, Moon and Sun Activity, Quote
@@ -122,12 +123,20 @@ const GREETING_FONT_SIZE = 28;
 
 function GreetingHeading({ text }: { text: string }) {
   const [lines, setLines] = useState<{ text: string; y: number }[] | null>(null);
+  // react-native-svg's Text can't read the OS "larger text" setting at all
+  // (see lib/fontScale.ts) - scaled by hand here, and `allowFontScaling`
+  // turned off on the invisible measuring Text below so its own layout
+  // exactly matches what this multiplier draws, rather than relying on RN's
+  // own (separate, native-only) auto-scaling to happen to land on the same
+  // number (audit finding, 2026-12-19).
+  const fontScale = getFontScale();
+  const scaledFontSize = GREETING_FONT_SIZE * fontScale;
 
   const onTextLayout = (e: TextLayoutEvent) => {
     setLines(e.nativeEvent.lines.map((l) => ({ text: l.text, y: l.y + l.height * 0.8 })));
   };
 
-  const height = lines ? Math.max(...lines.map((l) => l.y)) + 12 : 80;
+  const height = lines ? Math.max(...lines.map((l) => l.y)) + 12 : 80 * fontScale;
 
   // Web: react-native-web's Text never calls onTextLayout with per-line data,
   // so `lines` stayed null and the greeting simply didn't render on the web
@@ -158,7 +167,11 @@ function GreetingHeading({ text }: { text: string }) {
     // RN Text (audit finding #16, 2026-09-16). Same fix applied to
     // CareScreen's own gradient title.
     <View style={styles.greetingTextWrap} accessible accessibilityRole="header" accessibilityLabel={text}>
-      <Text style={styles.greetingMeasure} onTextLayout={onTextLayout}>
+      <Text
+        style={[styles.greetingMeasure, { fontSize: scaledFontSize, lineHeight: scaledFontSize * 1.1 }]}
+        allowFontScaling={false}
+        onTextLayout={onTextLayout}
+      >
         {text}
       </Text>
       {lines ? (
@@ -171,7 +184,7 @@ function GreetingHeading({ text }: { text: string }) {
             </SvgLinearGradient>
           </Defs>
           {lines.map((l, i) => (
-            <SvgText key={i} x={0} y={l.y} fontSize={GREETING_FONT_SIZE} fontFamily={fontFamily.bold} fill="url(#greetingGrad)">
+            <SvgText key={i} x={0} y={l.y} fontSize={scaledFontSize} fontFamily={fontFamily.bold} fill="url(#greetingGrad)">
               {l.text}
             </SvgText>
           ))}
