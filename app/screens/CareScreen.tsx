@@ -14,7 +14,7 @@ import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
 import { getOnboardingSleep, getOnboardingCycle, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { computeEnergy, getCyclePhase, type CyclePhase } from '../lib/energy';
-import { FEATURE_CARE_PRACTICES, FEATURE_FAVORITES } from '../lib/featureFlags';
+import { FEATURE_CARE_PRACTICES, FEATURE_FAVORITES, FEATURE_AMBIENT_SOUNDS, FEATURE_BREATHING_PRACTICES } from '../lib/featureFlags';
 
 // WF "Care" (Figma node 488:438, "How to do better") - 1:1 from get_design_context
 // + the kit's already-finished components (Resource Meter, Mini Ritual Tile,
@@ -181,17 +181,21 @@ export function CareScreen({ navigation }: any) {
         <View style={[styles.whatHelps, { marginTop: GAP.ringToWhatHelps }]}>
           <Text style={styles.sectionTitle}>{t('care.whatHelpsTitle')}</Text>
           <View style={styles.tilesRow}>
-            {/* Opens straight into the practice already picked for her
-                current state (WF 25-28) - no picker screen exists yet since
-                there's only ever one practice, 2026-08-27. `time` matches
-                the practice's real length (6 reps x 16s = 96s, rounded to
-                "2 мин" as of 2026-08-28 - see BreathingInfoScreen.tsx). */}
+            {/* Used to open straight into the app's one box-breathing
+                practice (WF 25-28, 2026-08-27) - now routes through
+                BreathingListScreen's picker since content/breathing.ts has
+                3 practices (owner-approved, 2026-12-19). `time` is still
+                box breathing's own real length (6 reps x 16s = 96s, rounded
+                to "2 мин" as of 2026-08-28 - see content/breathing.ts) since
+                this tile shows one specific practice, not the whole list -
+                FEATURE_BREATHING_PRACTICES off falls back to the old direct
+                single-practice route. */}
             <MiniRitualTile
               width={tileWidth}
               icon="breathingCircle"
               title={t('care.tileBreathing')}
               time={t('care.timeMinutes', { n: 2 })}
-              onPress={() => navigation.navigate('BreathingInfo')}
+              onPress={() => navigation.navigate(FEATURE_BREATHING_PRACTICES ? 'BreathingList' : 'BreathingInfo')}
             />
             {/* explicit break, not left to auto-wrap. iconMarginBottom
                 restored (31, not the default 44) to compensate for this
@@ -200,18 +204,22 @@ export function CareScreen({ navigation }: any) {
                 same day (left a dead gap under 1-line titles - see
                 MiniRitualTile.tsx). 31 = 44 - 12*1.1 (one line's worth of
                 the 12px title size, after 2026-10-01's 13->12 drop for
-                "Медитация"). Plan section B - honest `available=false`, same
-                real gap NavChip's own "Звуки природы" chip already shows
-                (same content, same missing audio file, one status now
-                instead of a dead tap on this row and a real "Скоро" on the
-                chip row below for the exact same thing). */}
+                "Медитация").
+                Brief: Care's 2 remaining disabled tiles (2026-12-19) - real
+                destination now (AmbientListScreen, category "nature"), same
+                live-wiring pattern as the Meditation tile below, behind
+                FEATURE_AMBIENT_SOUNDS. `time` no longer applies (it's a
+                loop, not a fixed-length session) - replaced with the same
+                loop label the list screen itself shows on each track card,
+                not a fabricated duration. */}
             <MiniRitualTile
               width={tileWidth}
               icon="seaWaves"
               title={t('care.tileNature')}
-              time={t('care.timeMinutes', { n: 10 })}
+              time={t('ambient.tileLoopLabel')}
               iconMarginBottom={31}
-              available={false}
+              onPress={FEATURE_AMBIENT_SOUNDS ? () => navigation.navigate('AmbientList', { category: 'nature' }) : undefined}
+              available={FEATURE_AMBIENT_SOUNDS}
               soonLabel={t('tea.soonBadge')}
             />
             {/* Plan section B - was rendered with no onPress even though the
@@ -240,12 +248,22 @@ export function CareScreen({ navigation }: any) {
               the practice itself already existed (the Mini Ritual Tile
               above already leads to it) - same destination, now from both
               places. */}
-          <NavChip icon="windyWeather" label={t('care.chipBreathing')} onPress={() => navigation.navigate('BreathingInfo')} />
-          {/* No real audio file in the project yet (decisions.md
-              2026-11-21/22 #6 - player interface is next cycle's work,
-              once real audio exists) - honest "Скоро" state, not a silent
-              dead tap and not a fake player with nothing to play. */}
-          <NavChip icon="largeTree" label={t('care.chipNature')} available={false} soonLabel={t('tea.soonBadge')} />
+          <NavChip
+            icon="windyWeather"
+            label={t('care.chipBreathing')}
+            onPress={() => navigation.navigate(FEATURE_BREATHING_PRACTICES ? 'BreathingList' : 'BreathingInfo')}
+          />
+          {/* Brief: Care's 2 remaining disabled tiles (2026-12-19) - real
+              destination now (AmbientListScreen, category "nature"), same
+              destination as the Mini Ritual Tile above, behind
+              FEATURE_AMBIENT_SOUNDS. */}
+          <NavChip
+            icon="largeTree"
+            label={t('care.chipNature')}
+            onPress={FEATURE_AMBIENT_SOUNDS ? () => navigation.navigate('AmbientList', { category: 'nature' }) : undefined}
+            available={FEATURE_AMBIENT_SOUNDS}
+            soonLabel={t('tea.soonBadge')}
+          />
           <NavChip
             icon="meditationFigure"
             label={t('care.chipMeditations')}
@@ -260,7 +278,19 @@ export function CareScreen({ navigation }: any) {
             available={FEATURE_CARE_PRACTICES}
             soonLabel={t('tea.soonBadge')}
           />
-          <NavChip icon="cello" label={t('care.chipMusic')} available={false} soonLabel={t('tea.soonBadge')} />
+          {/* Brief: Care's 2 remaining disabled tiles (2026-12-19) - real
+              destination now (AmbientListScreen, category "music"), behind
+              FEATURE_AMBIENT_SOUNDS. No Mini Ritual Tile counterpart for
+              this one (the original WF only ever had a chip for Music, not
+              a tile - CareScreen's tiles row has always been Дыхание/Звуки
+              природы/Медитация, 3 slots, not 4). */}
+          <NavChip
+            icon="cello"
+            label={t('care.chipMusic')}
+            onPress={FEATURE_AMBIENT_SOUNDS ? () => navigation.navigate('AmbientList', { category: 'music' }) : undefined}
+            available={FEATURE_AMBIENT_SOUNDS}
+            soonLabel={t('tea.soonBadge')}
+          />
           {/* ADR 002 section 8 / specs/001 section 9 ("Favorites") - "ещё
               один NavChip в уже существующем ряду чипов... разместить его
               последним в ряду, после «Музыка», не первым: это личное,

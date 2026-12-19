@@ -4,6 +4,7 @@ import { colors, fontFamily, glow, radius } from '../theme';
 import type { SleepSchedule } from '../lib/onboardingProfile';
 import { useT } from '../i18n/useT';
 import { getFontScale } from '../lib/fontScale';
+import { DIP_OFFSET_HOURS, WINDOW_HOURS, alertnessAt, getDipClockLabel } from '../lib/circadian';
 
 // Replaces the two MoonSunCard instances that used to sit here
 // (specs/001-personalizatsiya-home-care-analytics.md section 2.6) - Moon/Sun
@@ -44,37 +45,12 @@ import { getFontScale } from '../lib/fontScale';
 // genuinely changes per person is the real clock-time window the dip
 // label states, computed from their own reconstructed wake hour, not a
 // static string.
-function wakeHourFromSchedule(sleep: SleepSchedule): number {
-  const LOOP_MIN = 720;
-  return (((sleep.waketimeMin % LOOP_MIN) + LOOP_MIN) % LOOP_MIN) / 60;
-}
-
-function formatClockHour(hour: number): string {
-  const normalized = ((hour % 24) + 24) % 24;
-  const h = Math.floor(normalized);
-  const m = Math.round((normalized - h) * 60);
-  const carry = m === 60 ? 1 : 0;
-  const hh = String((h + carry) % 24).padStart(2, '0');
-  const mm = String(carry ? 0 : m).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
-// A generic, documented circadian shape, not a per-person lab measurement:
-// primary ~24h alertness rhythm (peaking a few hours after waking) with a
-// subtracted Gaussian bump for the well-documented post-lunch dip - the
-// standard simplified "two-process" sketch of this curve, not a novel
-// model. Expressed purely in hours-since-waking, so the same shape plots
-// for every person; only the clock-time label attached to it (see above)
-// is person-specific.
-const PEAK_OFFSET_HOURS = 4; // peak alertness ~4h after waking (specs' "10-12" window, for a typical ~7-8h waker)
-const DIP_OFFSET_HOURS = 8; // post-lunch dip ~8h after waking (specs' "14-16" window)
-const WINDOW_HOURS = 16; // a typical waking day's worth of curve to plot
-
-function alertnessAt(hoursAfterWake: number): number {
-  const base = 50 + 32 * Math.cos((2 * Math.PI * (hoursAfterWake - PEAK_OFFSET_HOURS)) / 24);
-  const dip = 24 * Math.exp(-((hoursAfterWake - DIP_OFFSET_HOURS) ** 2) / (2 * 1.6 ** 2));
-  return Math.max(6, Math.min(94, base - dip));
-}
+//
+// `wakeHourFromSchedule`/`formatClockHour`/`alertnessAt`/the offset
+// constants used to live here; extracted to `lib/circadian.ts` (2026-12-19)
+// so AnalyticsScreen's compact "Циркадный ритм" tile reads the exact same
+// computation instead of a second parallel one - see that file for the
+// shared definitions.
 
 const CARD_W = 336;
 const CURVE_SAMPLES = 48;
@@ -115,9 +91,8 @@ export function CircadianCard({
   // headline), but the same root cause, so caught here too.
   const fontScale = getFontScale();
   const ghost = sleep === null;
-  const wakeHour = sleep ? wakeHourFromSchedule(sleep) : 0;
   const dipX = ghost ? 0 : (DIP_OFFSET_HOURS / WINDOW_HOURS) * chartW;
-  const dipClockLabel = ghost ? '' : formatClockHour(wakeHour + DIP_OFFSET_HOURS);
+  const dipClockLabel = ghost || !sleep ? '' : getDipClockLabel(sleep);
 
   return (
     <View style={[styles.card, { width }]}>

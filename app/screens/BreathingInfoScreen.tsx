@@ -7,40 +7,35 @@ import { BreathingOrb, ORB_TOP_OFFSET } from '../components/BreathingOrb';
 import { CloseIcon } from '../components/icons/CloseIcon';
 import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { StarsBackground } from '../components/StarsBackground';
-import { BREATHING_PRACTICE_ID } from '../content/breathing';
+import { BREATHING_PRACTICES } from '../content/breathing';
 import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
 import { FEATURE_FAVORITES } from '../lib/featureFlags';
 import { useT } from '../i18n/useT';
+import { useLanguage } from '../i18n/LanguageContext';
 
-// WF 25 "Breathing session - Info" - the practice the "Дыхание" Mini Ritual
-// Tile on Care opens straight into, already picked for her current state
-// (no picker screen yet, only ever one practice exists right now - see
-// route.params below for how a future picker would plug in). Orb is
-// BreathingOrb's calm, non-running preview (level A, static "Вдыхай") -
-// the same glowing component the active session uses, just at rest, so the
-// two screens read as one continuous object rather than a flat placeholder
-// swapping for a "real" one once the session starts.
+// WF 25 "Breathing session - Info" - now one of 3 practices reached from
+// BreathingListScreen's picker (was the "Дыхание" Mini Ritual Tile's sole,
+// direct destination back when the app had only ever one practice - see
+// content/breathing.ts's own history note). Navigates by `{ id }` now,
+// same lookup-by-id shape as MeditationInfoScreen, not the old `{ title,
+// durationLabel, description }` trio of route params. Orb is BreathingOrb's
+// calm, non-running preview (level A, static title) - the same glowing
+// component the active session uses, just at rest, so the two screens read
+// as one continuous object rather than a flat placeholder swapping for a
+// "real" one once the session starts.
 export function BreathingInfoScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const t = useT();
-  const p = route?.params ?? {};
-  const title: string = p.title ?? t('breathing.defaultTitle');
-  // "2 минуты" - the real length (6 reps x 16s = 96s = 1 мин 36 сек) was
-  // used literally here for one round, then reverted: "давай вначале в
-  // информации все-таки напишем 2 минуты, а не 1 мин 36 сек" - a rounder,
-  // friendlier label over the precise-but-fussy one.
-  const durationLabel: string = p.durationLabel ?? t('breathing.defaultDuration');
-  const description: string = p.description ?? t('breathing.defaultDescription');
+  const { language } = useLanguage();
+  const id = route?.params?.id;
+  const practice = BREATHING_PRACTICES.find((p) => p.id === id) ?? BREATHING_PRACTICES[0];
 
   // ADR 002 section 8 / specs/001 section 9 ("Favorites") - the gap the ADR
-  // flagged (breathing had no stable id at all) closed via
-  // content/breathing.ts's BREATHING_PRACTICE_ID. Same "also on the
-  // practice's own info screen, not only in a list" rule as
-  // MeditationInfoScreen - this app's only breathing practice has no list
-  // screen at all, so this is its sole practice-level save point besides
-  // the session screen itself.
-  const favId = makeFavoriteId('breathing', BREATHING_PRACTICE_ID);
+  // flagged (breathing had no stable id at all) closed via content/
+  // breathing.ts's per-practice ids. Same "also on the practice's own info
+  // screen, not only in a list" rule as MeditationInfoScreen.
+  const favId = makeFavoriteId('breathing', practice.id);
   const [, forceRerender] = useState(0);
   useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
   const saved = isFavorite(favId);
@@ -70,17 +65,30 @@ export function BreathingInfoScreen({ navigation, route }: any) {
           below absorbs whatever room remains so the card still docks flush
           to the bottom regardless of screen height. */}
       <View style={[styles.orbWrap, { marginTop: insets.top + ORB_TOP_OFFSET }]}>
-        <BreathingOrb running={false} wrapSize={300} />
+        <BreathingOrb practice={practice} running={false} wrapSize={300} />
       </View>
       <View style={{ flex: 1 }} />
 
       <View style={[styles.card, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.duration}>{durationLabel}</Text>
-        <Text style={styles.description}>{description}</Text>
+        <Text style={styles.title}>{practice.title[language]}</Text>
+        <Text style={styles.duration}>{practice.duration[language]}</Text>
+        <Text style={styles.description}>{practice.description[language]}</Text>
+        {practice.hasSafetyNote ? <Text style={styles.safetyNote}>{t('breathing.safetyNote')}</Text> : null}
+
+        {/* Only the 2 newer practices have real, source-backed grounding -
+            box breathing's info screen never had this box and keeps not
+            having one (practice.whyItHelps is undefined for it). Same
+            recipe/copy as MeditationInfoScreen's own whyBox. */}
+        {practice.whyItHelps ? (
+          <View style={styles.whyBox}>
+            <Text style={styles.whyLabel}>{t('practices.whyItHelpsLabel')}</Text>
+            <Text style={styles.whyText}>{practice.whyItHelps[language]}</Text>
+          </View>
+        ) : null}
+
         <Pressable
           style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
-          onPress={() => navigation.navigate('BreathingSession', { title })}
+          onPress={() => navigation.navigate('BreathingSession', { id: practice.id })}
         >
           <Text style={styles.ctaLabel}>{t('breathing.startButton')}</Text>
         </Pressable>
@@ -159,6 +167,38 @@ const styles = StyleSheet.create({
     lineHeight: 18 * 1.4,
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
+  },
+  // One calm caveat line, not a clinical warning box — smaller/dimmer than
+  // the main description, same textSecondary tone used for ghost/footnote
+  // copy elsewhere (feedback_rn_app_ui_defaults' 2-tier secondary-text rule).
+  safetyNote: {
+    marginTop: 12,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 13 * 1.4,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  // Same recipe as MeditationInfoScreen's own whyBox.
+  whyBox: {
+    marginTop: 20,
+    width: '100%',
+    padding: 16,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  whyLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13,
+    color: colors.violet300,
+  },
+  whyText: {
+    marginTop: 6,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 14 * 1.4,
+    color: colors.textSecondary,
   },
   cta: {
     marginTop: 32,

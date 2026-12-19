@@ -245,6 +245,7 @@ export function BottomBar({ state, navigation }: BottomTabBarProps) {
             <Fragment key={route.key}>
               {index === 2 ? <View style={{ width: 68 * scale }} /> : null}
               <Pressable
+                testID={`bottom-tab-${route.name}`}
                 style={({ pressed }) => [
                   styles.item,
                   { paddingVertical: 8 * scale, paddingHorizontal: 12 * scale },

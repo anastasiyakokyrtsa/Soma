@@ -29,7 +29,11 @@ const STORAGE_KEY = 'soma.favorites.v1';
 // practice type from picking an id string that happens to collide with an
 // existing one. The `type:id` prefix removes that risk structurally instead
 // of relying on everyone remembering not to reuse a string.
-export type FavoritePracticeType = 'meditation' | 'breathing' | 'story';
+// 'ambient' added for the nature-sounds/calming-music tracks
+// (content/ambientSounds.ts) - each is a discrete, favoritable content
+// item (same shape as a meditation/story id), not a single continuous
+// per-category player, so it fits this same composite-id scheme cleanly.
+export type FavoritePracticeType = 'meditation' | 'breathing' | 'story' | 'ambient';
 export type FavoriteId = `${FavoritePracticeType}:${string}`;
 
 export function makeFavoriteId(type: FavoritePracticeType, id: string): FavoriteId {

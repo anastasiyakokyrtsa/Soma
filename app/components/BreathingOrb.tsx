@@ -1,74 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
 import { colors, fontFamily } from '../theme';
+import { LEVELS } from './breathingLevels';
+import { getBreathingSteps, type BreathingPractice } from '../content/breathing';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useT } from '../i18n/useT';
 
 // Ports UI Kit's "Breathing Session" orb (index.html #breathing, style.css
 // ~L959-975, js/main.js ~L305-372) - a real, Figma-effect-sourced component
 // that was sitting unused in the kit (never wired into the app) until this
-// screen needed it. 5 size/glow presets (A-E), decomposed into numeric
-// blur/opacity fields (rather than the kit's pre-built CSS strings) so they
-// can be smoothly interpolated instead of only snapping between presets.
+// screen needed it.
 //
-// Cycle is 4 phases x 4-3-2-1 seconds = 16 steps, not the kit's own 12 -
-// her explicit ask, 2026-08-28: the kit (and this component's first pass)
-// only has Вдох/Задержка/Выдох, going straight back into the next inhale
-// with no hold after the exhale - real box breathing holds on BOTH empty
-// and full lungs. Added a second "Задержка" phase after Выдох, held flat
-// at level A (resting size, no pulse within the hold itself - unlike the
-// post-inhale hold, which peaks at E/D since the lungs are actually full).
-type LevelKey = 'A' | 'A2' | 'B' | 'C' | 'D' | 'D2' | 'E';
-
-const LEVELS: Record<LevelKey, { size: number; inset1Blur: number; inset1Op: number; inset2Blur: number; inset2Op: number; outerBlur: number; outerOp: number }> = {
-  A: { size: 140, inset1Blur: 24, inset1Op: 0.4, inset2Blur: 192, inset2Op: 0.1, outerBlur: 80, outerOp: 0.2 },
-  // 20% of the way from A to B - a small-amplitude "breathing" pulse for the
-  // empty-lungs hold below, not a real inhale step (2026-09-05: "когда
-  // задержка дыхания, сфера тоже должна немного дышать, с небольшой
-  // амплитудой" - the old A/A/A/A hold was fully static for 4s straight,
-  // which read as the orb abruptly freezing after 12 seconds of continuous
-  // motion everywhere else in the cycle).
-  A2: { size: 148, inset1Blur: 41, inset1Op: 0.42, inset2Blur: 160, inset2Op: 0.16, outerBlur: 80, outerOp: 0.22 },
-  B: { size: 180, inset1Blur: 110, inset1Op: 0.5, inset2Blur: 30, inset2Op: 0.4, outerBlur: 80, outerOp: 0.3 },
-  C: { size: 220, inset1Blur: 150, inset1Op: 0.7, inset2Blur: 40, inset2Op: 0.5, outerBlur: 80, outerOp: 0.4 },
-  D: { size: 260, inset1Blur: 220, inset1Op: 1, inset2Blur: 50, inset2Op: 0.7, outerBlur: 90, outerOp: 0.6 },
-  // ~15% of the way from D to E - the hold's own last second was landing
-  // exactly back on D right as Выдох's first step also starts at D, so that
-  // whole second interpolated a value to itself and sat dead still (2026-09-06:
-  // "все равно есть моменты где сфера замирает"). A small nudge off D keeps
-  // the settle gentle instead of another full-size jump.
-  D2: { size: 266, inset1Blur: 225, inset1Op: 1, inset2Blur: 50, inset2Op: 0.7, outerBlur: 90, outerOp: 0.62 },
-  E: { size: 300, inset1Blur: 250, inset1Op: 1, inset2Blur: 50, inset2Op: 0.7, outerBlur: 90, outerOp: 0.7 },
-};
-
-// Phase id is a stable key for logic/translation lookups - the displayed
-// name (STEPS title/subtitle below) is language-dependent, see PHASE_KEYS.
-type PhaseId = 'inhale' | 'hold' | 'exhale';
-
-const STEPS: { phase: PhaseId; sec: number; level: LevelKey }[] = [
-  { phase: 'inhale', sec: 4, level: 'A' },
-  { phase: 'inhale', sec: 3, level: 'B' },
-  { phase: 'inhale', sec: 2, level: 'C' },
-  { phase: 'inhale', sec: 1, level: 'D' },
-  { phase: 'hold', sec: 4, level: 'E' },
-  { phase: 'hold', sec: 3, level: 'D' },
-  { phase: 'hold', sec: 2, level: 'E' },
-  { phase: 'hold', sec: 1, level: 'D2' },
-  { phase: 'exhale', sec: 4, level: 'D' },
-  { phase: 'exhale', sec: 3, level: 'C' },
-  { phase: 'exhale', sec: 2, level: 'B' },
-  { phase: 'exhale', sec: 1, level: 'A2' },
-  { phase: 'hold', sec: 4, level: 'A' },
-  { phase: 'hold', sec: 3, level: 'A2' },
-  { phase: 'hold', sec: 2, level: 'A' },
-  { phase: 'hold', sec: 1, level: 'A2' },
-];
-
-const PHASE_KEYS: Record<PhaseId, { title: string; subtitle: string }> = {
-  inhale: { title: 'breathing.phaseInhale', subtitle: 'breathing.subtitleInhale' },
-  hold: { title: 'breathing.phaseHold', subtitle: 'breathing.subtitleHold' },
-  exhale: { title: 'breathing.phaseExhale', subtitle: 'breathing.subtitleExhale' },
-};
+// Generalized to read ANY practice's own phase sequence (content/
+// breathing.ts's BreathingPractice.phases, flattened via getBreathingSteps)
+// rather than a single hardcoded 16-step box-breath shape - box breathing's
+// own phases (4 phases x 4-3-2-1 seconds, with a 2nd "Задержка" hold after
+// the exhale - her explicit ask, 2026-08-28, that real box breathing holds
+// on BOTH empty and full lungs) now live in content/breathing.ts and produce
+// the exact same 16-step sequence this component used to hardcode. The 2
+// newer practices (physiological sigh, coherent breathing) have their own
+// shorter, hold-free phase sequences there instead.
 
 // Slow idle "alive" pulse for whenever the orb is at rest (Info screen
 // while she reads, Session screen before pressing play) - her explicit ask,
@@ -97,25 +49,6 @@ const IDLE_HIGH = { size: 158, inset1Blur: 42, inset1Op: 0.5, inset2Blur: 205, i
 // below keep it a gentle flicker, not a distracting strobe.
 const SHIMMER_DURATION_MS = 1700;
 
-function useAnimationClock() {
-  const [time, setTime] = useState(0);
-  const startRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    let raf: number;
-    const tick = () => {
-      const now = Date.now();
-      if (startRef.current === null) startRef.current = now;
-      setTime(now - startRef.current);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  return time;
-}
-
 // Shared by every breathing-flow screen so the orb sits at the exact same
 // vertical position on all of them (measured from the safe area) - her
 // explicit ask, 2026-08-27: the Info screen's orb had drifted higher than
@@ -134,21 +67,25 @@ function boxShadowFor(inset1Blur: number, inset1Op: number, inset2Blur: number, 
 }
 
 export function BreathingOrb({
+  practice,
   running,
   wrapSize = 300,
   showInstruction = false,
   onCycleComplete,
   onStepChange,
 }: {
+  // Which practice's own phase sequence to animate - content/breathing.ts's
+  // BREATHING_PRACTICES entry the screen is currently showing.
+  practice: BreathingPractice;
   // false = calm "ready" preview (level A, no phase cycling).
   running: boolean;
   wrapSize?: number;
   // Adds the phase title/subtitle/seconds block below the orb - only
   // meaningful while running.
   showInstruction?: boolean;
-  // Fires every time a full 16-step cycle finishes, with the running total
-  // completed so far - lets the screen own "how many of N reps" without
-  // duplicating the step-advance clock here.
+  // Fires every time a full cycle (one full pass through `practice.phases`)
+  // finishes, with the running total completed so far - lets the screen own
+  // "how many of N reps" without duplicating the step-advance clock here.
   onCycleComplete?: (completedCycles: number) => void;
   // Fires every step (once/second while running) with progress through the
   // *current* cycle (0 = just started, close to 1 = about to wrap) - lets
@@ -157,11 +94,17 @@ export function BreathingOrb({
   onStepChange?: (fraction: number) => void;
 }) {
   const t = useT();
+  const { language } = useLanguage();
+  // Flattened once per practice (not every render) - identical per-second
+  // step list box breathing used to hardcode as its own module-level STEPS
+  // constant, now computed from that practice's `phases`.
+  const steps = useMemo(() => getBreathingSteps(practice), [practice]);
   // Continuously-incrementing "step position" (0,1,2,3,...), animated 1
   // unit at a time over 1s so useAnimatedStyle can read a smooth
-  // in-between value - not wrapped to 0-15 at the driving level, only when
-  // reading it (see the worklet below), so each new withTiming call is a
-  // simple "+1 from wherever we are" with no seam at the cycle wrap.
+  // in-between value - not wrapped to 0-(steps.length-1) at the driving
+  // level, only when reading it (see the worklet below), so each new
+  // withTiming call is a simple "+1 from wherever we are" with no seam at
+  // the cycle wrap.
   const stepProgress = useSharedValue(0);
   const stepRef = useRef(0);
   const cycleRef = useRef(0);
@@ -215,9 +158,9 @@ export function BreathingOrb({
     const advance = () => {
       stepRef.current += 1;
       stepProgress.value = withTiming(stepRef.current, { duration: 1000, easing: Easing.linear });
-      const idx = stepRef.current % STEPS.length;
+      const idx = stepRef.current % steps.length;
       setStepIndex(idx);
-      onStepChange?.((idx + 1) / STEPS.length);
+      onStepChange?.((idx + 1) / steps.length);
       if (idx === 0) {
         cycleRef.current += 1;
         onCycleComplete?.(cycleRef.current);
@@ -227,7 +170,7 @@ export function BreathingOrb({
     const interval = setInterval(advance, 1000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running]);
+  }, [running, steps]);
 
   const animatedStyle = useAnimatedStyle(() => {
     if (running || wasRunning.value) {
@@ -235,11 +178,11 @@ export function BreathingOrb({
       // or paused mid-session (stepProgress is frozen via cancelAnimation
       // above, so this naturally re-renders the exact same static frame
       // every time instead of falling through to the idle-pulse branch).
-      const t = stepProgress.value % STEPS.length;
+      const t = stepProgress.value % steps.length;
       const idx = Math.floor(t);
       const localT = t - idx;
-      const cur = LEVELS[STEPS[idx].level];
-      const next = LEVELS[STEPS[(idx + 1) % STEPS.length].level];
+      const cur = LEVELS[steps[idx].level];
+      const next = LEVELS[steps[(idx + 1) % steps.length].level];
       const size = cur.size + (next.size - cur.size) * localT;
       return {
         width: size,
@@ -274,12 +217,11 @@ export function BreathingOrb({
         cur.outerOp + (next.outerOp - cur.outerOp) * t + shimmerAmt * 0.05
       ),
     };
-  }, [running]);
+  }, [running, steps]);
 
   // Frozen text on pause too, not just the orb itself - same
   // hasStarted-vs-running distinction as the orb's own animatedStyle above.
-  const phaseId = hasStarted ? STEPS[stepIndex].phase : null;
-  const seconds = hasStarted ? STEPS[stepIndex].sec : null;
+  const currentStep = hasStarted ? steps[stepIndex] : null;
 
   return (
     <View style={styles.column}>
@@ -291,12 +233,18 @@ export function BreathingOrb({
           цвета и внизу секунды" - moved out of the orb entirely (the
           reference's own orb has no text on it at all) into a plain title
           -> subtitle -> seconds stack below, each a visibly different
-          weight/size/color instead of the old single all-in-one sentence. */}
-      {showInstruction && hasStarted && seconds !== null && phaseId ? (
+          weight/size/color instead of the old single all-in-one sentence.
+          Title/subtitle now come straight off the practice's own step data
+          (per-language Records in content/breathing.ts), not a shared
+          inhale/hold/exhale dictionary lookup - different practices need
+          different subtitle wording for what's still nominally "the same"
+          phase name (e.g. box breathing's "Вдыхай через нос" vs coherent
+          breathing's "Вдыхай медленно и ровно"). */}
+      {showInstruction && hasStarted && currentStep ? (
         <View style={styles.textBlock}>
-          <Text style={styles.phaseTitle}>{t(PHASE_KEYS[phaseId].title)}</Text>
-          <Text style={styles.phaseSubtitle}>{t(PHASE_KEYS[phaseId].subtitle)}</Text>
-          <Text style={styles.phaseSeconds}>{t('breathing.secondsSuffix', { n: seconds })}</Text>
+          <Text style={styles.phaseTitle}>{currentStep.title[language]}</Text>
+          <Text style={styles.phaseSubtitle}>{currentStep.subtitle[language]}</Text>
+          <Text style={styles.phaseSeconds}>{t('breathing.secondsSuffix', { n: currentStep.sec })}</Text>
         </View>
       ) : null}
     </View>

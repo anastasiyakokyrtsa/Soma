@@ -9,7 +9,8 @@ import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { GradientIcon, type GradientIconName } from '../components/icons/GradientIcon';
 import { MEDITATIONS } from '../content/meditations';
 import { STORIES } from '../content/stories';
-import { BREATHING_PRACTICE_ID } from '../content/breathing';
+import { BREATHING_PRACTICES } from '../content/breathing';
+import { AMBIENT_TRACKS } from '../content/ambientSounds';
 import {
   getFavorites,
   subscribeFavorites,
@@ -77,13 +78,26 @@ export function FavoritesScreen({ navigation }: any) {
           onPress: () => navigation.navigate('StoryReader', { id: s.id }),
         };
       }
-      if (kind === 'breathing' && rest === BREATHING_PRACTICE_ID) {
+      if (kind === 'breathing') {
+        const b = BREATHING_PRACTICES.find((b) => b.id === rest);
+        if (!b) return null;
         return {
           id,
-          icon: 'breathingCircle',
-          title: t('breathing.defaultTitle'),
-          meta: t('breathing.defaultDuration'),
-          onPress: () => navigation.navigate('BreathingInfo'),
+          icon: b.icon,
+          title: b.title[language],
+          meta: b.duration[language],
+          onPress: () => navigation.navigate('BreathingInfo', { id: b.id }),
+        };
+      }
+      if (kind === 'ambient') {
+        const track = AMBIENT_TRACKS.find((track) => track.id === rest);
+        if (!track) return null;
+        return {
+          id,
+          icon: track.icon,
+          title: track.title[language],
+          meta: t('ambient.loopLabel'),
+          onPress: () => navigation.navigate('AmbientPlayer', { id: track.id }),
         };
       }
       // Stale id (content removed since it was saved) - drop it from the

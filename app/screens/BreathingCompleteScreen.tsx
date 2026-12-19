@@ -12,14 +12,13 @@ import { useT } from '../i18n/useT';
 // follows the true circle, not a boxy silhouette - established rule this
 // whole session) rather than inventing a new glow.
 //
-// "К другим дыхательным практикам" - active now, her follow-up ask
-// 2026-08-28 ("сделай кнопку активной, как обычно мы кнопки делаем...
-// пусть ведет обратно на Care экран пока"). Was shipped disabled the round
-// before (no practice-list screen exists yet for it to really lead to) -
-// now navigates back to the Care tab specifically as a placeholder
-// destination, not just `goBack()` (which would land on the Session
-// screen mid-flow, wrong) and not a plain `navigate('Main')` (would land
-// on whatever tab was last active, not necessarily Care).
+// "К другим дыхательным практикам" - was a placeholder back to the Care tab
+// (no practice-list screen existed yet for it to really lead to, 2026-08-28:
+// "сделай кнопку активной... пусть ведет обратно на Care экран пока"). Now
+// that BreathingListScreen is a real screen (content/breathing.ts's 3
+// practices, owner-approved 2026-12-19), this goes straight there instead -
+// same "complete -> back to the list, not goBack() into the session screen
+// mid-flow" pattern MeditationCompleteScreen already uses for its own list.
 export function BreathingCompleteScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
@@ -47,7 +46,7 @@ export function BreathingCompleteScreen({ navigation }: any) {
 
       <Pressable
         style={({ pressed }) => [styles.cta, { marginBottom: insets.bottom + 40 }, pressed && styles.ctaPressed]}
-        onPress={() => navigation.navigate('Main', { screen: 'Care' })}
+        onPress={() => navigation.navigate('BreathingList')}
       >
         <Text style={styles.ctaLabel}>{t('breathing.completeButton')}</Text>
       </Pressable>

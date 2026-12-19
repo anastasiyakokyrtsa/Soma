@@ -65,8 +65,14 @@ export const MEDITATIONS: Meditation[] = [
       ],
     },
     whyItHelps: {
-      ru: 'Базовый элемент программ снижения стресса на основе осознанности (MBSR) — одна из самых изученных техник для снижения тревожности и телесного напряжения.',
-      en: 'A core part of mindfulness-based stress reduction (MBSR) programs, one of the most studied techniques for easing anxiety and physical tension.',
+      // Softened 2026-12-19 per practice-content-verification-2026-12-19.md:
+      // body scan IS a genuine core element of MBSR curricula, but a 2022
+      // systematic review isolating body scan alone found the evidence for
+      // the technique specifically (not the whole MBSR program) thin and
+      // heterogeneous. Credit the program-level evidence, not a claim about
+      // this one technique's own research strength.
+      ru: 'Базовый элемент программ снижения стресса на основе осознанности (MBSR) — программ с солидной доказательной базой по снижению тревожности и телесного напряжения.',
+      en: 'A core part of mindfulness-based stress reduction (MBSR) programs, which have solid research support for easing anxiety and physical tension.',
     },
   },
   {
@@ -103,8 +109,14 @@ export const MEDITATIONS: Meditation[] = [
       ],
     },
     whyItHelps: {
-      ru: 'Простой якорь внимания снижает руминацию (навязчивые мысли по кругу) — техника доступна даже без опыта медитации, не требует особого состояния или обстановки.',
-      en: 'A simple anchor for attention that reduces rumination (circling, repetitive thoughts). It works even without any meditation experience and doesn\'t require a particular state of mind or setting.',
+      // Softened 2026-12-19 per practice-content-verification-2026-12-19.md:
+      // "reduces rumination" overstates mixed evidence (a 2014 study
+      // supports breath counting as a real attention anchor, but a 2025
+      // study found no reliable link to reduced rumination specifically).
+      // Describing what the technique actually does (an attention anchor)
+      // rather than claiming a specific clinical outcome.
+      ru: 'Простой якорь внимания помогает мягко возвращаться, если мысли уводят далеко — техника доступна даже без опыта медитации, не требует особого состояния или обстановки.',
+      en: "A simple anchor for attention that helps you gently come back when your thoughts wander. It works even without any meditation experience and doesn't require a particular state of mind or setting.",
     },
   },
   {

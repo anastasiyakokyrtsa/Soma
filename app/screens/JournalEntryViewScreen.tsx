@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily, spacing } from '../theme';
+import { colors, fontFamily, radius, spacing } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { BackIcon } from '../components/icons/BackIcon';
+import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
-import { deleteJournalEntry, getJournalEntry, subscribeJournalEntries } from '../lib/journalEntries';
+import {
+  deleteJournalEntry,
+  getJournalEntry,
+  setJournalEntryFavorite,
+  subscribeJournalEntries,
+} from '../lib/journalEntries';
 import { formatJournalFullDate } from '../lib/journalDateFormat';
+import { FEATURE_JOURNAL_ENHANCEMENTS } from '../lib/featureFlags';
 
 // Journal's read screen (spec 001 §9 screen 4) - opened from the list, and
 // landed on directly after saving a new entry (replacing the editor in the
@@ -39,7 +46,7 @@ export function JournalEntryViewScreen({ navigation, route }: any) {
     return (
       <Animated.View style={styles.container} entering={FadeIn.duration(300)}>
         <StarsBackground width={screenWidth} height={screenHeight} />
-        <Pressable style={[styles.backButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
+        <Pressable testID="journal-view-back" style={[styles.backButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
           <BackIcon />
         </Pressable>
       </Animated.View>
@@ -58,15 +65,29 @@ export function JournalEntryViewScreen({ navigation, route }: any) {
   return (
     <Animated.View style={styles.container} entering={FadeIn.duration(400).easing(Easing.inOut(Easing.cubic))}>
       <StarsBackground width={screenWidth} height={screenHeight} />
-      <Pressable style={[styles.backButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
+      <Pressable testID="journal-view-back" style={[styles.backButton, { top: insets.top + 16 }]} onPress={() => navigation.goBack()} hitSlop={8}>
         <BackIcon />
       </Pressable>
+
+      {FEATURE_JOURNAL_ENHANCEMENTS ? (
+        <Pressable
+          testID="journal-view-favorite-button"
+          style={[styles.favoriteButton, { top: insets.top + 16 }, entry.favorite && styles.favoriteButtonActive]}
+          onPress={() => setJournalEntryFavorite(entry.id, !entry.favorite)}
+          hitSlop={8}
+        >
+          <BookmarkIcon size={18} color={entry.favorite ? colors.bg0 : colors.violet300} />
+        </Pressable>
+      ) : null}
 
       <ScrollView
         contentContainerStyle={{ paddingTop: insets.top + 64, paddingHorizontal: spacing.screenPadding, paddingBottom: insets.bottom + 60 }}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.meta}>{metaLabel}</Text>
+        {FEATURE_JOURNAL_ENHANCEMENTS && entry.photoUri ? (
+          <Image source={{ uri: entry.photoUri }} style={styles.photo} />
+        ) : null}
         <Text style={styles.body}>{entry.text}</Text>
 
         <Pressable
@@ -121,10 +142,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  favoriteButton: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 1,
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favoriteButtonActive: {
+    backgroundColor: colors.violet400,
+  },
   meta: {
     fontFamily: fontFamily.regular,
     fontSize: 13,
     color: colors.textTertiary,
+  },
+  photo: {
+    marginTop: spacing.sp4,
+    width: '100%',
+    height: 220,
+    borderRadius: radius.card,
   },
   body: {
     marginTop: spacing.sp4,

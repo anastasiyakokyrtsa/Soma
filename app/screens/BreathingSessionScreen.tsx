@@ -12,11 +12,8 @@ import { SoundIcon } from '../components/icons/SoundIcon';
 import { PauseIcon } from '../components/icons/PauseIcon';
 import { PlayIcon } from '../components/icons/PlayIcon';
 import { StarsBackground } from '../components/StarsBackground';
-import { BREATHING_PRACTICE_ID } from '../content/breathing';
+import { BREATHING_PRACTICES } from '../content/breathing';
 import { isFavorite, toggleFavorite, makeFavoriteId, subscribeFavorites } from '../lib/favorites';
-import { useT } from '../i18n/useT';
-
-const TOTAL_CYCLES = 6;
 
 // 2026-09-05: она хочет спокойную медитативную фоновую мелодию во время
 // сессии. Реального аудиофайла в проекте пока нет (см. чат) - `require()` с
@@ -35,7 +32,13 @@ const AMBIENT_SOUND: number | null = null;
 const BOOKMARK_SIZE = 18;
 const SOUND_ICON_SIZE = BOOKMARK_SIZE * (47.24 / 36.24);
 
-// WF 26/27 "Breathing session" - the active practice, take 4.
+// WF 26/27 "Breathing session" - the active practice, now looked up by id
+// (route param `{ id }`, same shape as MeditationSessionScreen) rather than
+// always running the one hardcoded box-breath pattern. `practice.totalCycles`
+// replaces the old module-level `TOTAL_CYCLES = 6` constant - each practice
+// in content/breathing.ts owns its own rep count, since the 2 newer, shorter
+// practices (8s/10s per cycle vs box breathing's 16s) need more reps to fill
+// their own ~2-3 minute target length.
 //
 // Sound control: the like/heart button was a straight duplicate of the
 // bookmark button (both just toggled a persisted flag, no functional
@@ -43,12 +46,10 @@ const SOUND_ICON_SIZE = BOOKMARK_SIZE * (47.24 / 36.24);
 // real mute toggle for the new ambient track. Wired to expo-audio; see
 // AMBIENT_SOUND above for why it's a no-op until a real audio file is added.
 //
-// Completion is cycle-based: a full 4-phase box-breath (Вдох/Задержка/
-// Выдох/Задержка) repeats TOTAL_CYCLES=6 times ("я думаю наверное стоит
-// повторить весь процесс 6 раз"), tracked via BreathingOrb's
-// onCycleComplete/onStepChange callbacks rather than a wall-clock
-// countdown - BreathingInfoScreen's duration label matches this real
-// length (16s/cycle x 6 = 96s).
+// Completion is cycle-based: a full phase sequence (practice.phases, see
+// content/breathing.ts) repeats practice.totalCycles times, tracked via
+// BreathingOrb's onCycleComplete/onStepChange callbacks rather than a
+// wall-clock countdown.
 //
 // BreathingProgress sits at the bottom of the screen now, its own flush
 // strip below the controls (a `flex:1` spacer pushes it down regardless of
@@ -67,9 +68,8 @@ const SOUND_ICON_SIZE = BOOKMARK_SIZE * (47.24 / 36.24);
 export function BreathingSessionScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const t = useT();
   const p = route?.params ?? {};
-  const title: string = p.title ?? t('breathing.defaultTitle');
+  const practice = BREATHING_PRACTICES.find((item) => item.id === p.id) ?? BREATHING_PRACTICES[0];
 
   const [paused, setPaused] = useState(true);
   // ADR 002 section 8 / specs/001 section 9 ("Favorites") - was a plain
@@ -77,9 +77,9 @@ export function BreathingSessionScreen({ navigation, route }: any) {
   // own prior comment on this control, now outdated: "a persistent saved/
   // liked flag, not a transient press ripple" was aspirational, not yet
   // true - see ADR 002 section 8's own grep-verified note on this exact
-  // button). Now a real toggle against lib/favorites.ts, using the id gap
-  // content/breathing.ts's BREATHING_PRACTICE_ID closes.
-  const favId = makeFavoriteId('breathing', BREATHING_PRACTICE_ID);
+  // button). Now a real toggle against lib/favorites.ts, using this
+  // specific practice's own id.
+  const favId = makeFavoriteId('breathing', practice.id);
   const [, forceRerender] = useState(0);
   useEffect(() => subscribeFavorites(() => forceRerender((n) => n + 1)), []);
   const saved = isFavorite(favId);
@@ -109,14 +109,15 @@ export function BreathingSessionScreen({ navigation, route }: any) {
 
       <View style={[styles.orbWrap, { marginTop: insets.top + ORB_TOP_OFFSET }]}>
         <BreathingOrb
+          practice={practice}
           running={!paused}
           wrapSize={300}
           showInstruction
           onStepChange={setCurrentFraction}
           onCycleComplete={(n) => {
             setCompletedCycles(n);
-            if (n >= TOTAL_CYCLES) {
-              navigation.replace('BreathingComplete', { title });
+            if (n >= practice.totalCycles) {
+              navigation.replace('BreathingComplete');
             }
           }}
         />
@@ -158,7 +159,7 @@ export function BreathingSessionScreen({ navigation, route }: any) {
           rather than competing with the back button up top. */}
       <View style={{ flex: 1 }} />
       <View style={[styles.progressWrap, { marginBottom: insets.bottom + 24 }]}>
-        <BreathingProgress total={TOTAL_CYCLES} completedCycles={completedCycles} currentFraction={currentFraction} />
+        <BreathingProgress total={practice.totalCycles} completedCycles={completedCycles} currentFraction={currentFraction} />
       </View>
     </Animated.View>
   );

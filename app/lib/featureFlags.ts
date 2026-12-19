@@ -48,3 +48,42 @@ export const FEATURE_TEA_FULL_CATEGORIES = true;
 // grep-verified finding) - this flag only controls the brand-new surfaces
 // this cycle adds, not that pre-existing control's real wiring.
 export const FEATURE_FAVORITES = true;
+
+// Care's 2 remaining disabled tiles/chips (2026-12-19 brief) - "Звуки
+// природы"/"Успокаивающая музыка" now have a real list+player screen pair
+// (AmbientListScreen.tsx/AmbientPlayerScreen.tsx, content/ambientSounds.ts),
+// but every track's actual audio source is still a structural `null`
+// placeholder (she's sourcing/deciding real files in a separate
+// conversation - see that content file's own header comment). `true` =
+// shipped; flip to `false` to instantly fall back to both tiles/chips'
+// previous honest "Скоро" dead-tap-free state (CareScreen checks this
+// before wiring their onPress/available) without a code revert, e.g. if the
+// screen itself needs pulling independently of the audio-sourcing timeline.
+export const FEATURE_AMBIENT_SOUNDS = true;
+
+// content/breathing.ts going from a single hardcoded practice to a real
+// 3-practice array (owner-approved, 2026-12-19) - gates Care's "Дыхание"
+// Mini Ritual Tile and chip routing to the new BreathingListScreen picker.
+// `true` = shipped; flip to `false` to instantly fall back to the previous
+// single-practice behavior (both entry points go straight to BreathingInfo
+// for box breathing, no list screen in between) without a code revert. Does
+// NOT gate the underlying data-driven BreathingOrb/BreathingInfoScreen/
+// BreathingSessionScreen rework itself - those changes are a pure
+// refactor (box breathing's own behavior is byte-for-byte unchanged) and
+// stay in place either way; this flag only decides whether the other 2
+// practices are reachable from Care yet.
+export const FEATURE_BREATHING_PRACTICES = true;
+
+// Journal redesign research doc (journal-redesign-2026-12-19.md) - the 4
+// owner-approved additive features (favorite toggle + filter, "Год назад в
+// этот день", "Подборка за месяц", photo attachment), all of which lean on
+// new `JournalEntry` fields (`favorite`/`photoUri`) and, for the photo
+// feature specifically, a brand-new native dependency (expo-image-picker)
+// that hasn't been through a real device build yet. One flag for all 4
+// since they shipped together in the same cycle and share the same risk
+// profile (first real exercise of file-backed - not just AsyncStorage -
+// Journal data), same reasoning as FEATURE_CARE_PRACTICES bundling its own
+// same-cycle flows. `true` = shipped; flip to `false` to instantly fall
+// back to Journal's previous exact behavior (no star/filter, no On-This-Day
+// card, no digest link, no photo button) without a code revert.
+export const FEATURE_JOURNAL_ENHANCEMENTS = true;

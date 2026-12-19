@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, SectionList, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Image, SectionList, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors, fontFamily, glow, radius, spacing, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { SearchIcon } from '../components/icons/SearchIcon';
 import { CloseIcon } from '../components/icons/CloseIcon';
+import { BookmarkIcon } from '../components/icons/BookmarkIcon';
 import { TextField } from '../components/TextField';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
-import { getJournalEntries, subscribeJournalEntries, type JournalEntry } from '../lib/journalEntries';
+import {
+  getJournalEntries,
+  getOnThisDayLastYearEntry,
+  setJournalEntryFavorite,
+  subscribeJournalEntries,
+  type JournalEntry,
+} from '../lib/journalEntries';
 import { formatJournalGroupLabel, formatJournalTime, formatJournalFullDate } from '../lib/journalDateFormat';
+import { FEATURE_JOURNAL_ENHANCEMENTS } from '../lib/featureFlags';
 
 // Journal's main screen (spec 001 §9 screen 1 + spec 002 §2.3) - replaces
 // MainTabs.tsx's old `PlaceholderScreen`. Two states: empty (first-run
@@ -28,6 +36,45 @@ function getEntryPreview(text: string): string {
 }
 
 type Section = { title: string; data: JournalEntry[] };
+
+// Shared by both render paths below (normal list + search results) - one
+// row implementation, not two copies of the same favorite-toggle/thumbnail
+// logic drifting apart over time.
+function JournalRow({
+  entry,
+  timeLabel,
+  onPress,
+}: {
+  entry: JournalEntry;
+  timeLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} onPress={onPress}>
+      {FEATURE_JOURNAL_ENHANCEMENTS && entry.photoUri ? (
+        <Image source={{ uri: entry.photoUri }} style={styles.rowThumbnail} />
+      ) : null}
+      <View style={styles.rowTextBlock}>
+        <Text style={styles.rowTitle} numberOfLines={1}>
+          {getEntryPreview(entry.text)}
+        </Text>
+        <Text style={styles.rowTime}>{timeLabel}</Text>
+      </View>
+      {/* Own tap area, same convention as MeditationListScreen's bookmark
+          button - toggles favorite, doesn't open the entry. */}
+      {FEATURE_JOURNAL_ENHANCEMENTS ? (
+        <Pressable
+          testID={`journal-row-favorite-${entry.id}`}
+          style={styles.rowFavoriteButton}
+          onPress={() => setJournalEntryFavorite(entry.id, !entry.favorite)}
+          hitSlop={8}
+        >
+          <BookmarkIcon size={16} color={entry.favorite ? colors.violet300 : colors.textTertiary} />
+        </Pressable>
+      ) : null}
+    </Pressable>
+  );
+}
 
 // Entries already come out of getJournalEntries() newest-first, so same-day
 // entries are always contiguous - grouping is a single linear pass, no
@@ -54,11 +101,24 @@ export function JournalScreen({ navigation }: any) {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  // "Избранное" filter (owner-approved 2026-12-19) - independent of search,
+  // not a replacement for it (brief: "alongside the existing full-text
+  // search, not replacing it"); applied first, so a search while filtered
+  // searches only within the favorited subset.
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
-  const entries = getJournalEntries();
+  const allEntries = getJournalEntries();
+  const entries =
+    FEATURE_JOURNAL_ENHANCEMENTS && favoritesOnly ? allEntries.filter((entry) => entry.favorite) : allEntries;
   const trimmedQuery = query.trim().toLowerCase();
   const isSearching = searchOpen && trimmedQuery.length > 0;
   const searchResults = isSearching ? entries.filter((entry) => entry.text.toLowerCase().includes(trimmedQuery)) : [];
+
+  // Pure calendar-date match on the full, unfiltered set - a quiet bonus
+  // card, not part of the favorites/search views (hidden there so it never
+  // reads as "part of" a filtered result set it isn't).
+  const onThisDayEntry =
+    FEATURE_JOURNAL_ENHANCEMENTS && !isSearching && !favoritesOnly ? getOnThisDayLastYearEntry() : null;
 
   const closeSearch = () => {
     setSearchOpen(false);
@@ -67,7 +127,7 @@ export function JournalScreen({ navigation }: any) {
 
   const openEntry = (id: string) => navigation.navigate('JournalEntryView', { id });
 
-  if (entries.length === 0) {
+  if (allEntries.length === 0) {
     return (
       <Animated.View style={styles.container} entering={FadeIn.duration(550).easing(Easing.inOut(Easing.cubic))}>
         <StarsBackground width={screenWidth} height={screenHeight} />
@@ -89,11 +149,23 @@ export function JournalScreen({ navigation }: any) {
     <View style={styles.headerBlock}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>{t('journal.title')}</Text>
-        {!searchOpen ? (
-          <Pressable style={styles.iconButton} onPress={() => setSearchOpen(true)} hitSlop={8}>
-            <SearchIcon size={20} color={colors.textPrimary} />
-          </Pressable>
-        ) : null}
+        <View style={styles.headerIcons}>
+          {FEATURE_JOURNAL_ENHANCEMENTS && !searchOpen ? (
+            <Pressable
+              testID="journal-favorites-filter"
+              style={[styles.iconButton, favoritesOnly && styles.iconButtonActive]}
+              onPress={() => setFavoritesOnly((v) => !v)}
+              hitSlop={8}
+            >
+              <BookmarkIcon size={18} color={favoritesOnly ? colors.bg0 : colors.textPrimary} />
+            </Pressable>
+          ) : null}
+          {!searchOpen ? (
+            <Pressable style={styles.iconButton} onPress={() => setSearchOpen(true)} hitSlop={8}>
+              <SearchIcon size={20} color={colors.textPrimary} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {searchOpen ? (
@@ -111,6 +183,13 @@ export function JournalScreen({ navigation }: any) {
         </View>
       ) : (
         <View style={styles.writeRow}>
+          {FEATURE_JOURNAL_ENHANCEMENTS ? (
+            <Pressable onPress={() => navigation.navigate('JournalMonthDigest')} hitSlop={8}>
+              <Text style={styles.monthDigestLink}>{t('journal.monthDigestLink')}</Text>
+            </Pressable>
+          ) : (
+            <View />
+          )}
           <Pressable
             style={({ pressed }) => [styles.writeButtonSmall, pressed && styles.writeButtonPressed]}
             onPress={() => navigation.navigate('JournalEntryEditor')}
@@ -119,6 +198,19 @@ export function JournalScreen({ navigation }: any) {
           </Pressable>
         </View>
       )}
+
+      {onThisDayEntry ? (
+        <Pressable
+          style={({ pressed }) => [styles.onThisDayCard, pressed && styles.rowPressed]}
+          onPress={() => openEntry(onThisDayEntry.id)}
+        >
+          <Text style={styles.onThisDayTitle}>{t('journal.onThisDayTitle')}</Text>
+          <Text style={styles.onThisDayPreview} numberOfLines={2}>
+            {getEntryPreview(onThisDayEntry.text)}
+          </Text>
+          <Text style={styles.onThisDayOpen}>{t('journal.onThisDayOpen')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -130,15 +222,11 @@ export function JournalScreen({ navigation }: any) {
           sections={searchResults.length > 0 ? [{ title: '', data: searchResults }] : []}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <Pressable
-              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+            <JournalRow
+              entry={item}
+              timeLabel={formatJournalFullDate(item.createdAt, language)}
               onPress={() => openEntry(item.id)}
-            >
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {getEntryPreview(item.text)}
-              </Text>
-              <Text style={styles.rowTime}>{formatJournalFullDate(item.createdAt, language)}</Text>
-            </Pressable>
+            />
           )}
           ListHeaderComponent={headerBlock}
           ListEmptyComponent={
@@ -164,17 +252,19 @@ export function JournalScreen({ navigation }: any) {
         keyExtractor={(item) => item.id}
         renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title}</Text>}
         renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-            onPress={() => openEntry(item.id)}
-          >
-            <Text style={styles.rowTitle} numberOfLines={1}>
-              {getEntryPreview(item.text)}
-            </Text>
-            <Text style={styles.rowTime}>{formatJournalTime(item.createdAt)}</Text>
-          </Pressable>
+          <JournalRow entry={item} timeLabel={formatJournalTime(item.createdAt)} onPress={() => openEntry(item.id)} />
         )}
         ListHeaderComponent={headerBlock}
+        ListEmptyComponent={
+          favoritesOnly
+            ? () => (
+                <View style={styles.searchEmptyWrap}>
+                  <Text style={styles.emptyTitleSmall}>{t('journal.favoritesEmptyTitle')}</Text>
+                  <Text style={styles.emptySubtitleSmall}>{t('journal.favoritesEmptySubtitle')}</Text>
+                </View>
+              )
+            : undefined
+        }
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
@@ -242,15 +332,31 @@ const styles = StyleSheet.create({
     lineHeight: type.listTitle.lineHeight,
     color: colors.textPrimary,
   },
+  headerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sp1,
+  },
   iconButton: {
     width: 40,
     height: 40,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconButtonActive: {
+    backgroundColor: colors.violet400,
+  },
   writeRow: {
     marginTop: spacing.sp5,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthDigestLink: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
+    color: colors.textSecondary,
   },
   writeButtonSmall: {
     height: 44,
@@ -260,6 +366,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: `0px 0px ${glow.btnSoft.blur}px ${glow.btnSoft.color}`,
+  },
+  onThisDayCard: {
+    marginTop: spacing.sp5,
+    padding: spacing.sp4,
+    borderRadius: radius.card,
+    backgroundColor: colors.cardFillFallback,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  onThisDayTitle: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13,
+    color: colors.violet300,
+  },
+  onThisDayPreview: {
+    marginTop: spacing.sp2,
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
+    lineHeight: 15 * 1.4,
+    color: colors.textPrimary,
+  },
+  onThisDayOpen: {
+    marginTop: spacing.sp2,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13,
+    color: colors.textSecondary,
   },
   searchRow: {
     marginTop: spacing.sp5,
@@ -282,6 +414,8 @@ const styles = StyleSheet.create({
     letterSpacing: 13 * 0.04,
   },
   row: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginHorizontal: spacing.screenPadding,
     marginBottom: spacing.sp2,
     padding: spacing.sp4,
@@ -294,6 +428,15 @@ const styles = StyleSheet.create({
     borderColor: colors.violet300,
     transform: [{ scale: 0.99 }],
   },
+  rowThumbnail: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    marginRight: spacing.sp3,
+  },
+  rowTextBlock: {
+    flex: 1,
+  },
   rowTitle: {
     fontFamily: fontFamily.semiBold,
     fontSize: 16,
@@ -304,6 +447,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 13,
     color: colors.textTertiary,
+  },
+  rowFavoriteButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: spacing.sp2,
   },
   searchEmptyWrap: {
     marginTop: spacing.sp9,

@@ -22,6 +22,7 @@ import { ProfileMenstrualCycleScreen } from '../screens/onboarding/ProfileMenstr
 import { ProfileMoodScreen } from '../screens/onboarding/ProfileMoodScreen';
 import { DevMenuScreen } from '../screens/DevMenuScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { BreathingListScreen } from '../screens/BreathingListScreen';
 import { BreathingInfoScreen } from '../screens/BreathingInfoScreen';
 import { BreathingSessionScreen } from '../screens/BreathingSessionScreen';
 import { BreathingCompleteScreen } from '../screens/BreathingCompleteScreen';
@@ -41,8 +42,11 @@ import { StoriesListScreen } from '../screens/StoriesListScreen';
 import { StoryReaderScreen } from '../screens/StoryReaderScreen';
 import { JournalEntryEditorScreen } from '../screens/JournalEntryEditorScreen';
 import { JournalEntryViewScreen } from '../screens/JournalEntryViewScreen';
+import { JournalMonthDigestScreen } from '../screens/JournalMonthDigestScreen';
 import { StoryCompleteScreen } from '../screens/StoryCompleteScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
+import { AmbientListScreen } from '../screens/AmbientListScreen';
+import { AmbientPlayerScreen } from '../screens/AmbientPlayerScreen';
 
 // Single stack for the whole app: splash -> onboarding -> "Main" (the tab
 // navigator). Splash auto-advances (see SplashScreen.tsx); AboutApp3 calls
@@ -110,6 +114,10 @@ export function RootNavigator() {
             JournalEntryViewScreen.tsx for the full flow. */}
         <Stack.Screen name="JournalEntryEditor" component={JournalEntryEditorScreen} />
         <Stack.Screen name="JournalEntryView" component={JournalEntryViewScreen} />
+        {/* "Подборка за месяц" (owner-approved 2026-12-19) - entry point is
+            JournalScreen.tsx's header link, see JournalMonthDigestScreen.tsx
+            for the month-list/month-detail flow. */}
+        <Stack.Screen name="JournalMonthDigest" component={JournalMonthDigestScreen} />
         {/* Pushed from Home's header avatar (ProfileIcon) - persistence brief,
             2026-12-18. A top-level screen, not a tab (see MainTabs.tsx's own
             comment: Figma's bottom bar has no Profile tab, not reopened by
@@ -117,9 +125,15 @@ export function RootNavigator() {
             existing ProfileDateOfBirth/ProfileSleepSchedule/
             ProfileMenstrualCycle edit screens when reached from here. */}
         <Stack.Screen name="Profile" component={ProfileScreen} />
-        {/* Pushed from Care's "Дыхание" Mini Ritual Tile, not part of the
-            tab flow - see CareScreen.tsx and each screen's own comment for
-            the full WF25-28 breathing-session flow. */}
+        {/* Pushed from Care's "Дыхание" Mini Ritual Tile/chip, not part of
+            the tab flow - see CareScreen.tsx and each screen's own comment
+            for the full WF25-28 breathing-session flow. content/breathing.ts
+            went from one hardcoded practice to a real 3-practice array
+            (owner-approved, 2026-12-19), so there's now a real picker in
+            front of Info/Session/Complete (behind FEATURE_BREATHING_PRACTICES
+            in CareScreen - off falls back to the direct single-practice
+            route this screen always supported as a bare fallback id lookup). */}
+        <Stack.Screen name="BreathingList" component={BreathingListScreen} />
         <Stack.Screen name="BreathingInfo" component={BreathingInfoScreen} />
         <Stack.Screen name="BreathingSession" component={BreathingSessionScreen} />
         <Stack.Screen name="BreathingComplete" component={BreathingCompleteScreen} />
@@ -164,6 +178,15 @@ export function RootNavigator() {
         {/* Pushed from Care's "Избранное" chip (last chip in the practice-
             chip row, ADR 002 section 8 / specs/001 section 9). */}
         <Stack.Screen name="Favorites" component={FavoritesScreen} />
+        {/* Pushed from Care's "Звуки природы"/"Успокаивающая музыка" tile+
+            chip - one shared, parametrized list screen (route param
+            `category`) and one shared, parametrized player screen (route
+            param `id`), same "one screen, a param picks the content" shape
+            TeaCeremonyScreen already uses, rather than 2 near-duplicate
+            screens per category. See AmbientListScreen.tsx/
+            AmbientPlayerScreen.tsx and content/ambientSounds.ts. */}
+        <Stack.Screen name="AmbientList" component={AmbientListScreen} />
+        <Stack.Screen name="AmbientPlayer" component={AmbientPlayerScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

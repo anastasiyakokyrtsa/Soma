@@ -48,6 +48,37 @@ export function formatJournalTime(timestamp: number): string {
   return `${h}:${m}`;
 }
 
+// Nominative month names, for "Подборка за месяц" headings ("Декабрь 2026")
+// - distinct from MONTH_NAMES_GENITIVE above, which is only ever used
+// inline after a day number ("18 декабря"), never as a standalone heading.
+const MONTH_NAMES_NOMINATIVE: Record<Language, string[]> = {
+  ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+// "Подборка за месяц" screen's entry-point label and screen heading - month
+// + year, standalone (month: 0-11).
+export function formatJournalMonthLabel(year: number, month: number, language: Language): string {
+  return `${MONTH_NAMES_NOMINATIVE[language][month]} ${year}`;
+}
+
+// No generic pluralization helper exists anywhere else in this app's i18n
+// (useT() is a flat key lookup with {var} substitution, no plural-form
+// resolution) - rather than invent one just for this one count, this
+// function owns its own small Russian plural-form table directly, same
+// spirit as journalDateFormat.ts already owning its own RU month-name table
+// instead of reaching for a generic date library.
+export function formatJournalEntryCount(count: number, language: Language): string {
+  if (language === 'en') return `${count} ${count === 1 ? 'entry' : 'entries'}`;
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  let word: string;
+  if (mod10 === 1 && mod100 !== 11) word = 'запись';
+  else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) word = 'записи';
+  else word = 'записей';
+  return `${count} ${word}`;
+}
+
 // Full date for the view screen's "Создано"/"Изменено" line (not grouped,
 // no "Сегодня"/"Вчера" shorthand there - that relative framing belongs to
 // the list's scanning context, not to a single already-open entry).

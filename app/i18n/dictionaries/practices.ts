@@ -17,7 +17,10 @@ export const practices = {
     storiesListTitle: 'Сказки на ночь',
     storiesListSubtitle: 'Истории для спокойного засыпания',
     storyPausedLabel: 'На паузе',
-    storyCompleteTitle: 'История закончилась.\nПусть сон будет спокойным',
+    // Switched to Вариант В 2026-12-19 per audio-text-sync-2026-12-19.md -
+    // owner's pick of the 3 drafted endings, closest to her own "просто
+    // тишина" instinct.
+    storyCompleteTitle: 'Спокойной ночи',
     storyCompleteButton: 'Назад к сказкам',
   },
   en: {
@@ -32,7 +35,7 @@ export const practices = {
     storiesListTitle: 'Sleep stories',
     storiesListSubtitle: 'Stories for settling into sleep',
     storyPausedLabel: 'Paused',
-    storyCompleteTitle: 'The story has ended.\nSleep well',
+    storyCompleteTitle: 'Good night',
     storyCompleteButton: 'Back to stories',
   },
 };

@@ -9,37 +9,70 @@ import { GradientIcon, type GradientIconName } from '../components/icons/Gradien
 import { GradientHeading } from '../components/GradientHeading';
 import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
-import { getOnboardingBirthDate, subscribeOnboardingProfile } from '../lib/onboardingProfile';
+import { getOnboardingBirthDate, getOnboardingCycle, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { getBiorhythmValues } from '../lib/biorhythm';
+import { getCyclePhase, type CyclePhase } from '../lib/energy';
+import { getDipClockLabel } from '../lib/circadian';
 
-type Stat = {
-  titleKey: string;
-  valueKey: string;
-  icon: GradientIconName;
-  available: boolean;
-};
+// `kind` replaces the old flat `available` boolean (2026-12-19) - the grid
+// now has 3 genuinely different slot behaviors, not 2:
+// - 'placeholder': fully decorative, dimmed, disabled - the honest "Скоро"
+//   treatment this screen already used for every unbuilt card.
+// - 'biorhythms': the one card with its own real detail screen
+//   (BiorhythmsScreen.tsx) - tappable, reads the real profile.
+// - 'cycle'/'circadian': real, already-computed data (see below), but
+//   neither has a detail screen behind it yet - shown at full honesty
+//   (not dimmed, not a fake placeholder value) but not navigable, so a tap
+//   doesn't land on a dead destination either.
+type StatKind = 'biorhythms' | 'cycle' | 'circadian' | 'placeholder';
+type Stat = { titleKey: string; valueKey?: string; icon: GradientIconName; kind: StatKind };
 
 // Her own drawn "Analytics screen.png" - 2x3 grid of stat cards. Only
 // "Биоритмы" has a real detail screen behind it (BiorhythmsScreen.tsx, from
-// WF38) - the other 5 are shown (matching her mockup) but marked "Скоро" and
-// not tappable, same treatment as TeaCategoriesScreen's own 4 unbuilt
-// categories, per the scenario audit's standing rule on visible-vs-silent
-// dead taps (docs/state/findings.md #1).
+// WF38) - "Сон"/"Состояния"/"Паттерны" stay the decorative "Скоро"
+// placeholders this screen already used, same treatment as
+// TeaCategoriesScreen's own unbuilt categories, per the scenario audit's
+// standing rule on visible-vs-silent dead taps (docs/state/findings.md #1).
 //
-// `valueKey` dropped for the one real card (plan-full-completion-2026-12-18
-// section I) - "Биоритмы" used to always read a static i18n string
-// ('68% сегодня') regardless of whether a real profile had even entered a
-// birth date yet. The other 5 "Скоро" cards keep a fixed valueKey since
-// they're honestly decorative placeholders, not a number this app
-// calculates.
-const STATS: { titleKey: string; valueKey?: string; icon: GradientIconName; available: boolean }[] = [
-  { titleKey: 'analytics.biorhythmsTitle', icon: 'pulse', available: true },
-  { titleKey: 'analytics.sleepTitle', valueKey: 'analytics.sleepValue', icon: 'sleep', available: false },
-  { titleKey: 'analytics.statesTitle', valueKey: 'analytics.statesValue', icon: 'battery', available: false },
-  { titleKey: 'analytics.moonTitle', valueKey: 'analytics.moonValue', icon: 'moonSymbol', available: false },
-  { titleKey: 'analytics.sunTitle', valueKey: 'analytics.sunValue', icon: 'sun', available: false },
-  { titleKey: 'analytics.patternsTitle', valueKey: 'analytics.patternsValue', icon: 'network', available: false },
+// "Луна"/"Солнце" replaced by "Цикл"/"Циркадный ритм" (2026-12-19, owner
+// decision in chat: "Да убираем Солнце и Луну... Давай вместо них Цикл...
+// Может циркадные ритмы?"). This supersedes `docs/state/decisions.md`
+// 2026-09-14's explicit "Луна и Солнце — остаются... не пересматривается
+// без повода" - the owner has now directly revisited and overridden that
+// call herself, not a role's recommendation and not this engineer's own
+// read of CLAUDE.md's branch-mixing rule (see
+// docs/state/research/analytics-care-content-gaps-2026-12-19.md for the
+// full reasoning trail); recorded as a new entry in decisions.md too, not
+// just here. Both new cards read the exact same real computations Home
+// (`CircadianCard`/`lib/circadian.ts`) and Care (`lib/energy.ts`'s
+// `getCyclePhase`, `onboardingProfile.ts`'s `CycleRange`) already use -
+// not a second parallel implementation of either concept.
+//
+// `valueKey` only applies to 'placeholder' cards now (a fixed decorative
+// string, not a number this app calculates). 'biorhythms'/'cycle'/
+// 'circadian' compute their value live in the render below.
+const STATS: Stat[] = [
+  { titleKey: 'analytics.biorhythmsTitle', icon: 'pulse', kind: 'biorhythms' },
+  { titleKey: 'analytics.sleepTitle', valueKey: 'analytics.sleepValue', icon: 'sleep', kind: 'placeholder' },
+  { titleKey: 'analytics.statesTitle', valueKey: 'analytics.statesValue', icon: 'battery', kind: 'placeholder' },
+  { titleKey: 'analytics.cycleTitle', icon: 'water', kind: 'cycle' },
+  { titleKey: 'analytics.circadianTitle', icon: 'clock', kind: 'circadian' },
+  { titleKey: 'analytics.patternsTitle', valueKey: 'analytics.patternsValue', icon: 'network', kind: 'placeholder' },
 ];
+
+// Same phase→label mapping CareScreen.tsx's own (unexported, file-local)
+// `cyclePhaseLabelKey` uses - duplicated here rather than importing from
+// that screen, since CareScreen.tsx is separate, currently-in-progress
+// work this task was told not to touch.
+function cyclePhaseLabelKey(phase: CyclePhase): string {
+  return phase === 'menstrual'
+    ? 'care.cyclePhaseMenstrual'
+    : phase === 'follicular'
+      ? 'care.cyclePhaseFollicular'
+      : phase === 'ovulation'
+        ? 'care.cyclePhaseOvulation'
+        : 'care.cyclePhaseLuteal';
+}
 
 export function AnalyticsScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
@@ -61,6 +94,35 @@ export function AnalyticsScreen({ navigation }: any) {
     const values = getBiorhythmValues(birthDate, new Date());
     return Math.round((values.physical + values.emotional + values.intellect) / 3);
   })();
+  // "Цикл" card - exact same 3-state convention `ProfileScreen.tsx`'s own
+  // `cycleValue` and `CareScreen.tsx`'s own `cyclePhaseContext` already use
+  // for this same `getOnboardingCycle()` read, not a new one invented for
+  // this screen: explicitly "not applicable" reuses that existing honest
+  // copy (`profile.cycleNotApplicable`), a real range reads the real phase
+  // (`lib/energy.ts`'s `getCyclePhase`, same as Care), and "no answer yet"
+  // (includes profiles for whom this step never applied, e.g. male
+  // profiles - `includesCycleStep()` - which read as this same "nothing to
+  // show" state here, a deliberate simplification: this card isn't
+  // tappable, so there's no "add your cycle" invitation being shown to a
+  // profile that was never asked that question) falls back to the same
+  // ghost dash "—" the Биоритмы card above already uses, not a new ghost
+  // convention for this one card.
+  const cycle = getOnboardingCycle();
+  const cycleValue = cycle.notApplicable
+    ? { text: t('profile.cycleNotApplicable'), ghost: true }
+    : cycle.range
+      ? { text: t(cyclePhaseLabelKey(getCyclePhase(cycle.range, new Date()))), ghost: false }
+      : { text: '—', ghost: true };
+  // "Циркадный ритм" card - the exact same computation Home's own
+  // `CircadianCard` already runs (extracted to `lib/circadian.ts` so both
+  // read one implementation), just the one short clock-time label instead
+  // of the full curve this grid tile has no room for. `null` sleep (never
+  // entered this session) is the same hard gate `CircadianCard`/the Care
+  // indicator already use - ghost dash, not a fabricated time.
+  const sleep = getOnboardingSleep();
+  const circadianValue = sleep
+    ? { text: t('analytics.circadianValue', { time: getDipClockLabel(sleep) }), ghost: false }
+    : { text: '—', ghost: true };
   const cardWidth = (screenWidth - 20 * 2 - 16) / 2;
   // Icon/text/gap sizes below (iconRing 70, its own 20/24 gaps, titles 20px,
   // value 16px) are her literal spec from a 184px reference card (2026-10-01)
@@ -114,16 +176,24 @@ export function AnalyticsScreen({ navigation }: any) {
           {STATS.map((s) => (
             <Pressable
               key={s.titleKey}
-              disabled={!s.available}
-              onPress={() => navigation.navigate('Biorhythms')}
+              // Only 'biorhythms' actually goes anywhere (its own detail
+              // screen) - 'cycle'/'circadian' show real, live data but
+              // have no destination yet, so they're deliberately
+              // non-navigable rather than a dead tap to nowhere
+              // (docs/state/findings.md #1's own standing rule). Dimming
+              // stays reserved for genuinely decorative 'placeholder'
+              // cards - real data doesn't get the "unavailable" treatment
+              // just because it has nowhere to navigate to yet.
+              disabled={s.kind !== 'biorhythms'}
+              onPress={s.kind === 'biorhythms' ? () => navigation.navigate('Biorhythms') : undefined}
               style={({ pressed }) => [
                 styles.card,
                 { width: cardWidth, height: cardWidth },
-                !s.available && styles.cardUnavailable,
+                s.kind === 'placeholder' && styles.cardUnavailable,
                 // Same press feedback as Care's own vertical cards
                 // (MiniRitualTile: violet border + slight scale-down), not
                 // a background tint - her ask, 2026-10-09.
-                s.available && pressed && styles.cardPressed,
+                s.kind === 'biorhythms' && pressed && styles.cardPressed,
               ]}
             >
               {/* Real --card-fill-sm port (same recipe MiniRitualTile/
@@ -160,24 +230,33 @@ export function AnalyticsScreen({ navigation }: any) {
                 </View>
                 <View style={styles.cardTextBlock}>
                   <Text style={[styles.cardTitle, { fontSize: 20 * cardScale }]}>{t(s.titleKey)}</Text>
-                  {/* "Биоритмы" (the one real card) reads the actual profile
-                      instead of `s.valueKey`'s static string - плана секция
-                      I. No birth date yet -> the same honest "—" ghost
-                      BiorhythmChart/ResourceRing already use elsewhere, not
-                      a fabricated percentage. The other 5 "Скоро" cards keep
-                      their fixed decorative valueKey text unchanged. */}
+                  {/* 'biorhythms'/'cycle'/'circadian' each read the actual
+                      profile instead of a static valueKey (plan-full-
+                      completion-2026-12-18 section I, extended 2026-12-19
+                      to the 2 new cards) - no data yet reads as the same
+                      honest "—" ghost BiorhythmChart/ResourceRing already
+                      use elsewhere, never a fabricated value. The 3
+                      remaining 'placeholder' cards keep their fixed
+                      decorative valueKey text unchanged. */}
                   <Text
                     style={[
                       styles.cardValue,
                       { fontSize: 16 * cardScale, marginTop: 6 * cardScale },
-                      s.titleKey === 'analytics.biorhythmsTitle' && biorhythmValue === null && styles.cardValueGhost,
+                      ((s.kind === 'biorhythms' && biorhythmValue === null) ||
+                        (s.kind === 'cycle' && cycleValue.ghost) ||
+                        (s.kind === 'circadian' && circadianValue.ghost)) &&
+                        styles.cardValueGhost,
                     ]}
                   >
-                    {s.titleKey === 'analytics.biorhythmsTitle'
+                    {s.kind === 'biorhythms'
                       ? biorhythmValue === null
                         ? '—'
                         : t('analytics.biorhythmsValue', { value: biorhythmValue })
-                      : t(s.valueKey!)}
+                      : s.kind === 'cycle'
+                        ? cycleValue.text
+                        : s.kind === 'circadian'
+                          ? circadianValue.text
+                          : t(s.valueKey!)}
                   </Text>
                 </View>
               </View>
