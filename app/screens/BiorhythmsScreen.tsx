@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily } from '../theme';
+import { colors, fontFamily, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { BiorhythmChart } from '../components/BiorhythmChart';
 import { GradientIcon } from '../components/icons/GradientIcon';
@@ -12,7 +12,8 @@ import { DontIcon } from '../components/icons/DontIcon';
 import { InfoIcon } from '../components/icons/InfoIcon';
 import { InfoSheet } from '../components/InfoSheet';
 import { BIORHYTHM_INFO_TITLE, BIORHYTHM_INFO_PARAGRAPHS } from '../content/biorhythmInfo';
-import { formatBirthDate, type BirthDate } from '../lib/biorhythm';
+import { formatBirthDate, getBiorhythmValues, type BiorhythmValues } from '../lib/biorhythm';
+import { getOnboardingBirthDate, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { useT } from '../i18n/useT';
 import { useLanguage, type Language } from '../i18n/LanguageContext';
 
@@ -21,7 +22,7 @@ type Level = {
   icon: 'pulse' | 'brain';
   useCareIcon?: boolean;
   textKey: string;
-  ringValue: string;
+  cycleId: keyof BiorhythmValues;
   ringCaptionKey: string;
   doKeys: string[];
   dontKeys: string[];
@@ -33,14 +34,16 @@ type Level = {
 // style of every other bullet in the same lists), nothing else reworded.
 // День/Неделя/Месяц tabs are static (WF only ever shows one real dataset) -
 // "День" is the only one wired to anything.
-// Ring values stored with a plain decimal point (source-of-truth); the
-// Russian locale re-formats it to a comma at render time, see
-// formatRingValue below - same pattern as BiorhythmChart's own formatPct.
+// `ringValue` removed (plan-full-completion-2026-12-18 section I) - these
+// used to be 3 hand-authored demo numbers, including a physically
+// impossible -96.3% for "Эмоции". `cycleId` instead picks which real
+// computed cycle this row's ring reads, same lib/biorhythm.ts formula the
+// chart above it already uses.
 const LEVELS: Level[] = [
   {
     titleKey: 'biorhythms.physicalTitle',
     icon: 'pulse',
-    ringValue: '49.8',
+    cycleId: 'physical',
     ringCaptionKey: 'biorhythms.ringPhysical',
     textKey: 'biorhythms.physicalText',
     doKeys: ['biorhythms.physicalDo1', 'biorhythms.physicalDo2', 'biorhythms.physicalDo3'],
@@ -50,7 +53,7 @@ const LEVELS: Level[] = [
     titleKey: 'biorhythms.emotionalTitle',
     icon: 'pulse',
     useCareIcon: true,
-    ringValue: '-96.3',
+    cycleId: 'emotional',
     ringCaptionKey: 'biorhythms.ringEmotional',
     textKey: 'biorhythms.emotionalText',
     doKeys: ['biorhythms.emotionalDo1', 'biorhythms.emotionalDo2', 'biorhythms.emotionalDo3'],
@@ -59,7 +62,7 @@ const LEVELS: Level[] = [
   {
     titleKey: 'biorhythms.intellectTitle',
     icon: 'brain',
-    ringValue: '68.1',
+    cycleId: 'intellect',
     ringCaptionKey: 'biorhythms.ringIntellect',
     textKey: 'biorhythms.intellectText',
     doKeys: ['biorhythms.intellectDo1', 'biorhythms.intellectDo2', 'biorhythms.intellectDo3', 'biorhythms.intellectDo4'],
@@ -67,23 +70,14 @@ const LEVELS: Level[] = [
   },
 ];
 
-function formatRingValue(value: string, language: Language) {
-  return `${language === 'ru' ? value.replace('.', ',') : value}%`;
+// Values are real now (0-100, same scale as BiorhythmChart's own
+// formatPct), always non-negative by construction - the comma-for-decimal
+// locale swap is still needed, so this stays, just fed a real number
+// instead of a hand-typed string.
+function formatRingValue(value: number, language: Language) {
+  const fixed = value.toFixed(1);
+  return `${language === 'ru' ? fixed.replace('.', ',') : fixed}%`;
 }
-
-// Finding #17's other half (audit-qa/owner, 2026-09-18): automated
-// validation can only catch impossible dates (future, 120+ years back -
-// already done on the picker), never a plausible-but-wrong one (a typo
-// that still lands on a real date). ux-architect + ui-designer both
-// recommended putting the entered date here, inside this screen's own
-// InfoSheet, not as a permanent visible element and not repeated on
-// Home's copy of the same sheet - Home is "state right now", this screen
-// is "how the calculation works," and someone doubting the numbers opens
-// this (i) anyway. Mock date for now, matching every other number on
-// this screen (chart/rings/summary are all still the hand-authored demo
-// data, not wired to a real entered date yet) - swap for the real value
-// once birth date actually flows from onboarding through app state.
-const MOCK_BIRTH_DATE: BirthDate = { day: 14, month: 5, year: 1995 };
 
 export function BiorhythmsScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
@@ -93,7 +87,25 @@ export function BiorhythmsScreen({ navigation }: any) {
   const chartWidth = Math.min(screenWidth - 40, 380);
   const t = useT();
   const { language } = useLanguage();
-  const birthDateNote = t('biorhythms.birthDateNote', { date: formatBirthDate(MOCK_BIRTH_DATE) });
+  // Same re-render need as Home/Care/Analytics (brief 002's FAB-over-
+  // mounted-screen problem) - a birth date added while this screen is
+  // mounted needs to replace the ghost state live.
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeOnboardingProfile(() => forceRerender((n) => n + 1)), []);
+  const birthDate = getOnboardingBirthDate();
+  const today = new Date();
+  // specs/001 section 3 ("Пусто") / plan-full-completion section I - this
+  // screen used to always compute from MOCK_BIRTH_DATE regardless of
+  // profile. `null` here drives the same ghost pattern
+  // BiorhythmChart/ResourceRing already use elsewhere (contour/"—" instead
+  // of a fabricated number), not a second, differently-shaped empty state.
+  const values = birthDate ? getBiorhythmValues(birthDate, today) : null;
+  // Finding #17's other half (audit-qa/owner, 2026-09-18): shows the real
+  // entered date back here so a plausible-but-wrong one is self-correctable
+  // - only meaningful once there's a real date to show; Home's own copy of
+  // this InfoSheet never added this note at all, same reasoning applies
+  // when there's nothing to show yet.
+  const birthDateNote = birthDate ? t('biorhythms.birthDateNote', { date: formatBirthDate(birthDate) }) : null;
 
   return (
     <Animated.View style={styles.container} entering={FadeIn.duration(550).easing(Easing.inOut(Easing.cubic))}>
@@ -116,7 +128,7 @@ export function BiorhythmsScreen({ navigation }: any) {
             </Pressable>
           </View>
 
-          <BiorhythmChart width={chartWidth} birthDate={MOCK_BIRTH_DATE} selectedOffset={selectedOffset} onSelectOffset={setSelectedOffset} />
+          <BiorhythmChart width={chartWidth} birthDate={birthDate} selectedOffset={selectedOffset} onSelectOffset={setSelectedOffset} today={today} />
 
           <View style={styles.tabsRow}>
             <Text style={[styles.tab, styles.tabActive]}>{t('biorhythms.tabDay')}</Text>
@@ -124,51 +136,68 @@ export function BiorhythmsScreen({ navigation }: any) {
             <Text style={styles.tab}>{t('biorhythms.tabMonth')}</Text>
           </View>
 
-          <View style={styles.ringsRow}>
-            {LEVELS.map((l) => (
-              <View key={l.titleKey} style={styles.ring}>
-                <Text style={styles.ringValue}>{formatRingValue(l.ringValue, language)}</Text>
-                <Text style={styles.ringCaption}>{t(l.ringCaptionKey)}</Text>
+          {values ? (
+            <>
+              <View style={styles.ringsRow}>
+                {LEVELS.map((l) => (
+                  <View key={l.titleKey} style={styles.ring}>
+                    <Text style={styles.ringValue}>{formatRingValue(values[l.cycleId], language)}</Text>
+                    <Text style={styles.ringCaption}>{t(l.ringCaptionKey)}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
 
-          <Text style={styles.summary}>{t('biorhythms.summary')}</Text>
+              <Text style={styles.summary}>{t('biorhythms.summary')}</Text>
 
-          {LEVELS.map((l) => (
-            <View key={l.titleKey} style={styles.section}>
-              <View style={styles.sectionHeader}>
-                {l.useCareIcon ? <CareHandIcon size={26} /> : <GradientIcon name={l.icon} size={26} />}
-                <Text style={styles.sectionTitle}>{t(l.titleKey)}</Text>
-              </View>
-              <Text style={styles.sectionText}>{t(l.textKey)}</Text>
-              <View style={styles.columns}>
-                <View style={styles.column}>
-                  {l.doKeys.map((k) => (
-                    <View key={k} style={styles.bulletRow}>
-                      <DoIcon size={18} />
-                      <Text style={styles.bulletText}>{t(k)}</Text>
+              {LEVELS.map((l) => (
+                <View key={l.titleKey} style={styles.section}>
+                  <View style={styles.sectionHeader}>
+                    {l.useCareIcon ? <CareHandIcon size={26} /> : <GradientIcon name={l.icon} size={26} />}
+                    <Text style={styles.sectionTitle}>{t(l.titleKey)}</Text>
+                  </View>
+                  <Text style={styles.sectionText}>{t(l.textKey)}</Text>
+                  <View style={styles.columns}>
+                    <View style={styles.column}>
+                      {l.doKeys.map((k) => (
+                        <View key={k} style={styles.bulletRow}>
+                          <DoIcon size={18} />
+                          <Text style={styles.bulletText}>{t(k)}</Text>
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
-                <View style={styles.column}>
-                  {l.dontKeys.map((k) => (
-                    <View key={k} style={styles.bulletRow}>
-                      <DontIcon size={18} />
-                      <Text style={styles.bulletText}>{t(k)}</Text>
+                    <View style={styles.column}>
+                      {l.dontKeys.map((k) => (
+                        <View key={k} style={styles.bulletRow}>
+                          <DontIcon size={18} />
+                          <Text style={styles.bulletText}>{t(k)}</Text>
+                        </View>
+                      ))}
                     </View>
-                  ))}
+                  </View>
                 </View>
-              </View>
+              ))}
+            </>
+          ) : (
+            // Ghost state (plan-full-completion section I) - same full-
+            // replacement pattern HomeScreen's own "no birth date" case
+            // already uses (text + a real link to the one screen that
+            // unblocks this), not a half-ghosted page that still shows the
+            // long narrative summary/per-cycle text for data that doesn't
+            // exist yet.
+            <View style={styles.noBirthDate}>
+              <Text style={styles.noBirthDateText}>{t('biorhythms.noBirthDateText')}</Text>
+              <Pressable onPress={() => navigation.navigate('ProfileDateOfBirth', { returnTo: 'Biorhythms' })} hitSlop={6}>
+                <Text style={styles.noBirthDateLink}>{t('biorhythms.noBirthDateLink')}</Text>
+              </Pressable>
             </View>
-          ))}
+          )}
         </View>
       </ScrollView>
       <InfoSheet
         visible={infoVisible}
         onClose={() => setInfoVisible(false)}
         title={BIORHYTHM_INFO_TITLE[language]}
-        paragraphs={[...BIORHYTHM_INFO_PARAGRAPHS[language], birthDateNote]}
+        paragraphs={birthDateNote ? [...BIORHYTHM_INFO_PARAGRAPHS[language], birthDateNote] : BIORHYTHM_INFO_PARAGRAPHS[language]}
       />
     </Animated.View>
   );
@@ -197,8 +226,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    fontFamily: fontFamily.bold,
-    fontSize: 28,
+    fontFamily: type.listTitle.fontFamily,
+    fontSize: type.listTitle.fontSize,
+    lineHeight: type.listTitle.lineHeight,
     color: colors.textPrimary,
   },
   tabsRow: {
@@ -214,6 +244,25 @@ const styles = StyleSheet.create({
   },
   tabActive: {
     color: colors.textPrimary,
+    textDecorationLine: 'underline',
+  },
+  // Same shape as HomeScreen's own "no birth date" invite - plain text +
+  // a real link, not a new ghost treatment invented for this screen.
+  noBirthDate: {
+    marginTop: 32,
+  },
+  noBirthDateText: {
+    fontFamily: fontFamily.regular,
+    fontSize: 16,
+    lineHeight: 16 * 1.3,
+    color: colors.textPrimary,
+  },
+  noBirthDateLink: {
+    marginTop: 8,
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 16 * 1.5,
+    color: colors.violet300,
     textDecorationLine: 'underline',
   },
   ringsRow: {

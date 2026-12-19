@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
@@ -7,6 +8,8 @@ import { StarsBackground } from '../components/StarsBackground';
 import { GradientIcon, type GradientIconName } from '../components/icons/GradientIcon';
 import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
+import { getOnboardingBirthDate, subscribeOnboardingProfile } from '../lib/onboardingProfile';
+import { getBiorhythmValues } from '../lib/biorhythm';
 
 type Stat = {
   titleKey: string;
@@ -21,8 +24,15 @@ type Stat = {
 // not tappable, same treatment as TeaCategoriesScreen's own 4 unbuilt
 // categories, per the scenario audit's standing rule on visible-vs-silent
 // dead taps (docs/state/findings.md #1).
-const STATS: Stat[] = [
-  { titleKey: 'analytics.biorhythmsTitle', valueKey: 'analytics.biorhythmsValue', icon: 'pulse', available: true },
+//
+// `valueKey` dropped for the one real card (plan-full-completion-2026-12-18
+// section I) - "Биоритмы" used to always read a static i18n string
+// ('68% сегодня') regardless of whether a real profile had even entered a
+// birth date yet. The other 5 "Скоро" cards keep a fixed valueKey since
+// they're honestly decorative placeholders, not a number this app
+// calculates.
+const STATS: { titleKey: string; valueKey?: string; icon: GradientIconName; available: boolean }[] = [
+  { titleKey: 'analytics.biorhythmsTitle', icon: 'pulse', available: true },
   { titleKey: 'analytics.sleepTitle', valueKey: 'analytics.sleepValue', icon: 'sleep', available: false },
   { titleKey: 'analytics.statesTitle', valueKey: 'analytics.statesValue', icon: 'battery', available: false },
   { titleKey: 'analytics.moonTitle', valueKey: 'analytics.moonValue', icon: 'moonSymbol', available: false },
@@ -34,6 +44,22 @@ export function AnalyticsScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
   const t = useT();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  // Same re-render need as Home/Care (brief 002's own FAB-over-mounted-
+  // screen problem) - a birth date added while this screen is mounted
+  // (e.g. via the FAB, or Profile) needs to replace the ghost "—" live, not
+  // wait for an unrelated re-render.
+  const [, forceRerender] = useState(0);
+  useEffect(() => subscribeOnboardingProfile(() => forceRerender((n) => n + 1)), []);
+  const birthDate = getOnboardingBirthDate();
+  // Same plain mean lib/energy.ts's old biorhythm-only helper used - one
+  // representative number for the card, not a new metric. `null` (no birth
+  // date yet) reads as the same honest "—" ghost BiorhythmChart/ResourceRing
+  // already use elsewhere, not a fabricated 0% or demo value.
+  const biorhythmValue = (() => {
+    if (!birthDate) return null;
+    const values = getBiorhythmValues(birthDate, new Date());
+    return Math.round((values.physical + values.emotional + values.intellect) / 3);
+  })();
   const cardWidth = (screenWidth - 20 * 2 - 16) / 2;
   // Icon/text/gap sizes below (iconRing 70, its own 20/24 gaps, titles 20px,
   // value 16px) are her literal spec from a 184px reference card (2026-10-01)
@@ -124,7 +150,25 @@ export function AnalyticsScreen({ navigation }: any) {
                 </View>
                 <View style={styles.cardTextBlock}>
                   <Text style={[styles.cardTitle, { fontSize: 20 * cardScale }]}>{t(s.titleKey)}</Text>
-                  <Text style={[styles.cardValue, { fontSize: 16 * cardScale, marginTop: 6 * cardScale }]}>{t(s.valueKey)}</Text>
+                  {/* "Биоритмы" (the one real card) reads the actual profile
+                      instead of `s.valueKey`'s static string - плана секция
+                      I. No birth date yet -> the same honest "—" ghost
+                      BiorhythmChart/ResourceRing already use elsewhere, not
+                      a fabricated percentage. The other 5 "Скоро" cards keep
+                      their fixed decorative valueKey text unchanged. */}
+                  <Text
+                    style={[
+                      styles.cardValue,
+                      { fontSize: 16 * cardScale, marginTop: 6 * cardScale },
+                      s.titleKey === 'analytics.biorhythmsTitle' && biorhythmValue === null && styles.cardValueGhost,
+                    ]}
+                  >
+                    {s.titleKey === 'analytics.biorhythmsTitle'
+                      ? biorhythmValue === null
+                        ? '—'
+                        : t('analytics.biorhythmsValue', { value: biorhythmValue })
+                      : t(s.valueKey!)}
+                  </Text>
                 </View>
               </View>
             </Pressable>
@@ -203,5 +247,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
+  },
+  // Same ghost dimming ResourceRing/BiorhythmChart already use for "no real
+  // number yet" - distinct from `cardUnavailable` (opacity on the whole
+  // card), since this card itself stays tappable even with no birth date
+  // yet (tapping it is exactly how you'd reach the screen that explains
+  // why it's empty and invites you to add one).
+  cardValueGhost: {
+    color: colors.textDisabled,
   },
 });

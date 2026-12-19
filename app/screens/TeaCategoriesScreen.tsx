@@ -1,7 +1,7 @@
 import { View, Text, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily, radius } from '../theme';
+import { colors, fontFamily, radius, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { BackIcon } from '../components/icons/BackIcon';
 import { useT } from '../i18n/useT';
@@ -152,8 +152,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   title: {
-    fontFamily: fontFamily.bold,
-    fontSize: 28,
+    fontFamily: type.listTitle.fontFamily,
+    fontSize: type.listTitle.fontSize,
+    lineHeight: type.listTitle.lineHeight,
     color: colors.textPrimary,
   },
   subtitle: {

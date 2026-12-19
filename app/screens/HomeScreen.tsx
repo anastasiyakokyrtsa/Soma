@@ -5,7 +5,7 @@ import Svg, { Text as SvgText, Defs, LinearGradient as SvgLinearGradient, Stop }
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors, fontFamily, gradients } from '../theme';
 import { BiorhythmChart } from '../components/BiorhythmChart';
-import { MoonSunCard } from '../components/MoonSunCard';
+import { CircadianCard } from '../components/CircadianCard';
 import { FocusCard } from '../components/FocusCard';
 import { QuoteCard } from '../components/QuoteCard';
 import { ProfileIcon } from '../components/icons/ProfileIcon';
@@ -19,12 +19,9 @@ import { pickDayParagraphTemplate } from '../content/biorhythmInsight';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
 import { dayParagraphs } from '../i18n/dictionaries/home';
-import { getOnboardingBirthDate, getOnboardingName, subscribeOnboardingProfile } from '../lib/onboardingProfile';
+import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
-
-const MOON_IMAGE = require('../assets/illustrations/moon-cutout.png');
-const SUN_IMAGE = require('../assets/illustrations/sun-cutout.png');
 
 // WF "Home v2" (Figma node 579:510) - 1:1 from get_design_context + the kit's
 // already-finished components (Biorhythm Chart, Moon and Sun Activity, Quote
@@ -215,6 +212,7 @@ export function HomeScreen({ navigation }: any) {
   // replaced the old fixed "day 10-18" demo selection.
   const [selectedOffset, setSelectedOffset] = useState(0);
   const birthDate = getOnboardingBirthDate();
+  const sleep = getOnboardingSleep();
   const today = new Date();
   const todaysValues = birthDate ? getBiorhythmValues(birthDate, addDays(today, selectedOffset)) : null;
   const paragraph = todaysValues ? dayParagraphs[language][pickDayParagraphTemplate(todaysValues)] : null;
@@ -304,39 +302,21 @@ export function HomeScreen({ navigation }: any) {
           </View>
         )}
 
+        {/* specs/001 section 2.6 (decided 2026-12-15, scoped 2026-12-18) -
+            replaces the two MoonSunCard instances (Moon/Sun activity, the
+            Astrological branch's own content, not this - the Научная -
+            branch's Home) 1:1 at this same spot in this same horizontal
+            scroll. Only one card now where there used to be two. */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginTop: GAP.paragraphToMoonsun }}
           contentContainerStyle={styles.moonsunScroll}
         >
-          <MoonSunCard
+          <CircadianCard
             width={cardWidth}
-            title={t('home.moonCardTitle')}
-            image={MOON_IMAGE}
-            date={t('home.demoDate')}
-            phase={t('home.moonPhase')}
-            rows={[
-              { label: t('home.moonIllumination'), value: t('home.moonIlluminationValue') },
-              { label: t('home.moonrise'), value: t('home.moonriseValue') },
-              { label: t('home.moonset'), value: t('home.moonsetValue') },
-              { label: t('home.untilNewMoon'), value: t('home.untilNewMoonValue') },
-            ]}
-            note={t('home.moonNote')}
-          />
-          <MoonSunCard
-            width={cardWidth}
-            title={t('home.sunCardTitle')}
-            image={SUN_IMAGE}
-            date={t('home.demoDate')}
-            phase={t('home.sunPhase')}
-            rows={[
-              { label: t('home.sunIndex'), value: t('home.sunIndexValue') },
-              { label: t('home.sunrise'), value: t('home.sunriseValue') },
-              { label: t('home.sunset'), value: t('home.sunsetValue') },
-              { label: t('home.daylight'), value: t('home.daylightValue') },
-            ]}
-            note={t('home.sunNote')}
+            sleep={sleep}
+            onPressAddSleep={() => navigation.navigate('ProfileSleepSchedule', { returnTo: 'Home' })}
           />
         </ScrollView>
 

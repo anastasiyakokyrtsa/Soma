@@ -17,6 +17,8 @@ export const practices = {
     storiesListTitle: 'Сказки на ночь',
     storiesListSubtitle: 'Истории для спокойного засыпания',
     storyPausedLabel: 'На паузе',
+    storyCompleteTitle: 'История закончилась.\nПусть сон будет спокойным',
+    storyCompleteButton: 'Назад к сказкам',
   },
   en: {
     meditationListTitle: 'Meditations',
@@ -30,5 +32,7 @@ export const practices = {
     storiesListTitle: 'Sleep stories',
     storiesListSubtitle: 'Stories for settling into sleep',
     storyPausedLabel: 'Paused',
+    storyCompleteTitle: 'The story has ended.\nSleep well',
+    storyCompleteButton: 'Back to stories',
   },
 };

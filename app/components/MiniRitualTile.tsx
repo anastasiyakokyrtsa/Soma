@@ -17,6 +17,8 @@ export function MiniRitualTile({
   iconMarginBottom = 44,
   width = TILE_W,
   onPress,
+  available = true,
+  soonLabel,
 }: {
   icon: GradientIconName;
   title: string;
@@ -39,9 +41,24 @@ export function MiniRitualTile({
   // тебя не помещаются на экране").
   width?: number;
   onPress?: () => void;
+  // Same contract as NavChip's own `available`/`soonLabel` (plan-full-
+  // completion-2026-12-18.md section B) - the two rows on Care used to
+  // disagree about which content was real: NavChip already showed an
+  // honest "Скоро" for Nature sounds/Music, while this tile's identical
+  // content (no onPress passed) looked pressable and simply did nothing on
+  // tap. `true` (every pre-existing call site) renders exactly as before
+  // this prop existed.
+  available?: boolean;
+  // Caller passes its own already-translated string, same "component knows
+  // nothing about i18n" contract NavChip already has for this prop.
+  soonLabel?: string;
 }) {
   return (
-    <Pressable style={({ pressed }) => [styles.tile, { width }, pressed && styles.tilePressed]} onPress={onPress}>
+    <Pressable
+      disabled={!available}
+      style={({ pressed }) => [styles.tile, { width }, !available && styles.tileUnavailable, pressed && available && styles.tilePressed]}
+      onPress={available ? onPress : undefined}
+    >
       {/* real --card-fill-sm port (black stop at 30%, not --card-fill's 45%;
           white wash 3%, not 2%) - was the flat colors.cardFillSmFallback
           stand-in, same "card-fill approximated as a flat color" gap
@@ -87,7 +104,12 @@ export function MiniRitualTile({
         <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={styles.time}>{time}</Text>
+        {/* Unavailable: swap the real duration for the honest "Скоро" label
+            instead of showing both - a made-up duration next to "Скоро"
+            would undercut the whole point of the label (there's nothing to
+            time yet). Same reasoning NavChip already applies to its own
+            label/soonLabel pair. */}
+        {available ? <Text style={styles.time}>{time}</Text> : soonLabel ? <Text style={styles.soonLabel}>{soonLabel}</Text> : null}
       </View>
     </Pressable>
   );
@@ -117,6 +139,11 @@ const styles = StyleSheet.create({
   tilePressed: {
     borderColor: colors.borderVioletFlat,
     transform: [{ scale: 0.98 }],
+  },
+  // Same opacity-only dimming NavChip/TeaCategoriesScreen/AnalyticsScreen
+  // already use for an unavailable card, not a new treatment invented here.
+  tileUnavailable: {
+    opacity: 0.55,
   },
   iconFrame: {
     width: 60,
@@ -151,6 +178,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 12 * 1.1,
     color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+  },
+  // Same role/size as NavChip's own soonLabel (its `time` counterpart) - one
+  // shared "Скоро" visual weight across both rows of this screen, not two.
+  soonLabel: {
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 12 * 1.1,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

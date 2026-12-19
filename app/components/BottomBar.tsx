@@ -245,7 +245,11 @@ export function BottomBar({ state, navigation }: BottomTabBarProps) {
             <Fragment key={route.key}>
               {index === 2 ? <View style={{ width: 68 * scale }} /> : null}
               <Pressable
-                style={[styles.item, { paddingVertical: 8 * scale, paddingHorizontal: 12 * scale }]}
+                style={({ pressed }) => [
+                  styles.item,
+                  { paddingVertical: 8 * scale, paddingHorizontal: 12 * scale },
+                  pressed && styles.itemPressed,
+                ]}
                 onPress={onPress}
               >
                 {/* glow lives inside NavIcon itself now, not a boxShadow'd
@@ -268,9 +272,10 @@ export function BottomBar({ state, navigation }: BottomTabBarProps) {
           сейчас" was in an earlier draft of this menu and was dropped. */}
       <Pressable
         onPress={onPressFab}
-        style={[
+        style={({ pressed }) => [
           styles.fab,
           { width: 68 * scale, height: 68 * scale, borderRadius: 34 * scale, marginLeft: -34 * scale, marginTop: -34 * scale, top: 50 * scale, left: width / 2 },
+          pressed && styles.fabPressed,
         ]}
       >
         <View style={[styles.iconPlusBar, { width: 30 * scale, height: 3 * scale, borderRadius: 2 * scale }]} />
@@ -322,6 +327,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
+  itemPressed: {
+    opacity: 0.7,
+  },
   itemLabel: {
     // Not fontFamily.bold - at this 10px nav-chrome scale that would pull in
     // Onest (the app's headline-only face, see theme/typography.ts), which is
@@ -335,6 +343,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.violet400,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // scale (not opacity, per the item-row's own ask) + a brighter glow -
+  // same "boxShadow at pressed" recipe BreathingCompleteScreen's own CTA
+  // uses for its violet400 fill.
+  fabPressed: {
+    transform: [{ scale: 0.94 }],
+    boxShadow: `0px 0px 20px ${colors.violet400}`,
   },
   iconPlusBar: {
     position: 'absolute',

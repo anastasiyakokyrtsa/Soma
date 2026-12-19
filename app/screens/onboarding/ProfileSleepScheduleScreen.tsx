@@ -9,12 +9,12 @@ import { useT } from '../../i18n/useT';
 // `route.params.returnTo` ('Profile') - same mechanism as
 // ProfileDateOfBirthScreen.tsx's own comment: edit mode from the Profile
 // screen (ADR 002/persistence brief, 2026-12-18), not a run through the
-// rest of the onboarding mini-flow. Only 'Profile' so far (unlike date of
-// birth, nothing on Home/Care links directly into this step today) - add
-// 'Home'/'Care' the same way if that ever changes, not a reason to
-// generalize ahead of an actual need.
+// rest of the onboarding mini-flow. 'Home'/'Care' added 2026-12-18 (plan-
+// full-completion section I/2.5) - sleep is now the indicator's own hard
+// gate on Care, so its ghost-state CTA pushes this same screen the same way
+// Home/Care's date-of-birth invite already pushes ProfileDateOfBirthScreen.
 export function ProfileSleepScheduleScreen({ navigation, route }: any) {
-  const returnTo: 'Profile' | undefined = route?.params?.returnTo;
+  const returnTo: 'Home' | 'Care' | 'Profile' | undefined = route?.params?.returnTo;
   const existing = getOnboardingSleep();
   // The dial is one 12h loop (see SleepWheelPicker.tsx's 2026-08-16 note on
   // LOOP_MIN), not an absolute 24h clock - these are positions on that
@@ -40,6 +40,8 @@ export function ProfileSleepScheduleScreen({ navigation, route }: any) {
         setOnboardingSleep({ bedtimeMin, waketimeMin });
         if (returnTo === 'Profile') {
           navigation.navigate('Profile');
+        } else if (returnTo) {
+          navigation.navigate('Main', { screen: returnTo });
         } else {
           navigation.navigate(includesCycleStep() ? 'ProfileMenstrualCycle' : 'ProfileMood');
         }

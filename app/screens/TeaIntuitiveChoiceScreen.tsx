@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing, useSharedValue, useAnimatedStyle, withRepeat, withTiming } from 'react-native-reanimated';
-import { colors, fontFamily, radius, glow } from '../theme';
+import { colors, fontFamily, radius, glow, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { TeaRecipeRow } from '../components/TeaRecipeRow';
 import { BackIcon } from '../components/icons/BackIcon';
@@ -124,9 +124,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    fontFamily: fontFamily.bold,
-    fontSize: 30,
-    lineHeight: 30 * 1.15,
+    fontFamily: type.resultTitle.fontFamily,
+    fontSize: type.resultTitle.fontSize,
+    lineHeight: type.resultTitle.lineHeight,
     color: colors.textPrimary,
     textAlign: 'center',
   },

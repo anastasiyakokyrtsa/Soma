@@ -106,7 +106,10 @@ const styles = StyleSheet.create({
   soonLabel: {
     marginTop: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 10,
+    // 12, not the old 10 - matches RadioChoiceCard's/StyleGridTile's own
+    // "Скоро" label size now (was three different sizes across the app,
+    // 10/11/12, for the identical role).
+    fontSize: 12,
     color: colors.textSecondary,
   },
   whiteWash: {

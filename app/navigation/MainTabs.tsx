@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { PlaceholderScreen } from '../screens/PlaceholderScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CareScreen } from '../screens/CareScreen';
+import { JournalScreen } from '../screens/JournalScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { BottomBar } from '../components/BottomBar';
 
@@ -36,7 +36,7 @@ export function MainTabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Care" component={CareScreen} />
-      <Tab.Screen name="Journal">{() => <PlaceholderScreen label="Дневник" />}</Tab.Screen>
+      <Tab.Screen name="Journal" component={JournalScreen} />
       <Tab.Screen name="Analytics" component={AnalyticsScreen} />
     </Tab.Navigator>
   );

@@ -5,6 +5,7 @@ import { colors } from '../theme';
 import { SomaLogoAnimation } from '../components/SomaLogoAnimation';
 import { StarField } from '../components/StarField';
 import { hydrateOnboardingProfile, isProfileReadyForMain } from '../lib/onboardingProfile';
+import { hydrateJournalEntries } from '../lib/journalEntries';
 
 // The screen a person sees the moment they open the app — 1:1 port of the
 // "Логотип с анимацией" Figma Make file. See SomaLogoAnimation.tsx for what's
@@ -37,9 +38,13 @@ export function SplashScreen({ navigation }: any) {
     const hydration = hydrateOnboardingProfile().then(() => {
       if (!cancelled) readyForMain.current = isProfileReadyForMain();
     });
+    // Same bootstrap gate, same reasoning (ADR 002 section 3) - Journal's
+    // own store needs to be read into memory before Main can mount too, not
+    // a second gate, just one more promise in the same Promise.all below.
+    const journalHydration = hydrateJournalEntries();
     const delay = new Promise<void>((resolve) => setTimeout(resolve, ADVANCE_DELAY_MS));
 
-    Promise.all([hydration, delay]).then(() => {
+    Promise.all([hydration, journalHydration, delay]).then(() => {
       if (cancelled) return;
       navigation.replace(readyForMain.current ? 'Main' : 'AboutApp1');
     });

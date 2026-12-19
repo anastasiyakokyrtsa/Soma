@@ -1,31 +1,25 @@
-// "Energy of the day" composite (brief 001 / decisions.md 2026-11-21/22 #2) -
-// the one number Home's chart area and Care's ResourceRing both now read,
-// instead of each hardcoding its own independent constant (criterion:
-// "Care получает то же число, а не отдельную независимую константу").
-//
-// product.md describes the formula in words, not as code ("энергия дня" =
-// biorhythm + sleep + cycle, moon/sun stay a secondary layer, not part of
-// this number). This file is the one place that turns that description into
-// an actual calculation - owning it here, not duplicating it separately in
-// HomeScreen.tsx and CareScreen.tsx.
-//
-// Shape chosen: plain mean of whichever 0-100 components are actually
-// available, each normalized the same way biorhythm's own scale already is
-// (0 = the cycle's low point, 100 = its high point). Missing components
-// (no sleep entered yet, cycle not applicable/not entered) are left out of
-// the average entirely rather than defaulting to some fixed number - a
-// profile with only a birth date isn't "missing 2/3 of its energy," it just
-// doesn't have those inputs yet (decision 2026-11-21/22 #2: no source is
-// singled out or treated as "at fault" for being absent).
-import { getBiorhythmValues, type BirthDate, type BiorhythmValues } from './biorhythm';
+// "Indicator of the day" (specs/001 section 2.5, final decision 2026-12-18,
+// title "Отражение сна" / "Reflection of your sleep") - the one number
+// Care's ResourceRing shows. This file used to average biorhythm + sleep +
+// cycle into one composite (brief 001 / decisions.md 2026-11-21/22 #2) -
+// that direction went through two more open-options passes (see specs/001
+// section 2.5's own history, kept there, not repeated here) before she
+// decided, directly, not as a role's recommendation: the indicator is
+// **sleep alone**. No biorhythm, no mood, and - after a real literature
+// review (specs/001 section 2.5, "Вход 2 - ОТМЕНЕНО 2026-12-18") found no
+// evidence-backed basis for a cycle-phase adjustment of any size or
+// direction - no cycle either. Cycle phase is still shown next to the
+// indicator on Care, but as a separate, non-numeric context element
+// (CareScreen.tsx's own cyclePhaseContext line) that never feeds this
+// calculation - see getCyclePhase below, which exists for exactly that
+// context line, not for this function.
 import type { CycleRange, SleepSchedule } from './onboardingProfile';
 
-export type EnergySource = 'biorhythm' | 'sleep' | 'cycle';
+// Only one real source now - kept as a union (not just inlining the string)
+// so a future source could be added here again without every caller's own
+// shape changing.
+export type EnergySource = 'sleep';
 export type EnergyResult = { value: number; sources: EnergySource[] };
-
-function biorhythmScore(values: BiorhythmValues): number {
-  return (values.physical + values.emotional + values.intellect) / 3;
-}
 
 // Mirrors SleepWheelPicker.tsx's own LOOP_MIN/duration convention exactly
 // (a single 12h loop is enough range for any realistic sleep duration) -
@@ -47,50 +41,44 @@ function sleepScore(sleep: SleepSchedule): number {
   return Math.min(100, (minutes / 480) * 100);
 }
 
+// specs/001 section 2.5 - sleep is the one hard, obligatory input. No sleep
+// entered this session means the indicator has nothing to compute from at
+// all, not a lower number - `null` here is what CareScreen reads as "ghost"
+// (track-only ring, no arc, no claimed percentage).
+export function computeEnergy({
+  sleep,
+  today: _today = new Date(),
+}: {
+  sleep: SleepSchedule | null;
+  // Accepted for call-site symmetry with the old signature (and in case a
+  // future sleep-duration source becomes date-dependent) - unused today,
+  // since sleepScore above has nothing date-sensitive in it yet.
+  today?: Date;
+}): EnergyResult | null {
+  if (!sleep) return null;
+  return { value: Math.round(sleepScore(sleep)), sources: ['sleep'] };
+}
+
+export type CyclePhase = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
+
 function dayNumberUTC(d: { year: number; month: number; day: number }): number {
   return Math.floor(Date.UTC(d.year, d.month, d.day) / 86400000);
 }
 
-// Tier A heuristic (same protocol): one gentle cosine over a standard
-// 28-day cycle, low point on day 0 (the entered period start date), high
-// point around day 14 - product.md's own description ("фаза перед
-// менструацией обычно означает меньше энергии, овуляция — больше"), not a
-// cycle-phase diagnosis or a fertility/ovulation prediction.
-function cycleScore(cycle: CycleRange, today: Date): number {
+// specs/001 section 2.5's "Вариант C" - a separate, non-numeric context
+// element next to the indicator, built on the same classical 28-day model
+// the old cycle component used (low point = day 0/period start, high point
+// around day 14), just no longer feeding any score. Phase boundaries are a
+// plain, commonly-used quartering of that same 28-day model (5 days
+// menstrual, roughly to ovulation around day 14, luteal for the remainder)
+// - not a new or more precise model than the one already in this app, only
+// a label on top of it.
+export function getCyclePhase(cycle: CycleRange, today: Date): CyclePhase {
   const startDay = dayNumberUTC(cycle.start);
-  const todayDay = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+  const todayDay = dayNumberUTC({ year: today.getFullYear(), month: today.getMonth(), day: today.getDate() });
   const dayOfCycle = (((todayDay - startDay) % 28) + 28) % 28;
-  return ((1 - Math.cos((2 * Math.PI * dayOfCycle) / 28)) / 2) * 100;
-}
-
-export function computeEnergy({
-  birthDate,
-  sleep,
-  cycle,
-  today = new Date(),
-}: {
-  birthDate: BirthDate | null;
-  sleep: SleepSchedule | null;
-  cycle: { range: CycleRange | null; notApplicable: boolean };
-  today?: Date;
-}): EnergyResult | null {
-  // Birth date is the one hard gate (decision 2026-11-21/22 #2) - the only
-  // source every profile could in principle have before anything else is
-  // entered, and the only one the other two can't stand in for.
-  if (!birthDate) return null;
-
-  const sources: EnergySource[] = ['biorhythm'];
-  const scores: number[] = [biorhythmScore(getBiorhythmValues(birthDate, today))];
-
-  if (sleep) {
-    sources.push('sleep');
-    scores.push(sleepScore(sleep));
-  }
-  if (cycle.range && !cycle.notApplicable) {
-    sources.push('cycle');
-    scores.push(cycleScore(cycle.range, today));
-  }
-
-  const value = scores.reduce((sum, s) => sum + s, 0) / scores.length;
-  return { value: Math.round(value), sources };
+  if (dayOfCycle < 5) return 'menstrual';
+  if (dayOfCycle < 13) return 'follicular';
+  if (dayOfCycle < 16) return 'ovulation';
+  return 'luteal';
 }

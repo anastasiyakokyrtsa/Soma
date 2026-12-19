@@ -12,14 +12,8 @@ import { StarsBackground } from '../components/StarsBackground';
 import { TeaIllustrationSway } from '../components/TeaIllustrationSway';
 import { BAR_VIEWBOX_W, BAR_VIEWBOX_H } from '../components/BottomBar';
 import { useT } from '../i18n/useT';
-import {
-  getOnboardingBirthDate,
-  getOnboardingSleep,
-  getOnboardingCycle,
-  includesCycleStep,
-  subscribeOnboardingProfile,
-} from '../lib/onboardingProfile';
-import { computeEnergy, type EnergySource } from '../lib/energy';
+import { getOnboardingSleep, getOnboardingCycle, subscribeOnboardingProfile } from '../lib/onboardingProfile';
+import { computeEnergy, getCyclePhase, type CyclePhase } from '../lib/energy';
 import { FEATURE_CARE_PRACTICES } from '../lib/featureFlags';
 
 // WF "Care" (Figma node 488:438, "How to do better") - 1:1 from get_design_context
@@ -59,24 +53,18 @@ const GAP = {
   articlesHeaderToList: 20,
 };
 
-// "По биоритму и сну" / "Based on biorhythm and sleep" - a plain natural-
-// language list join, not a fixed key per combination (4 possible subsets
-// once birth date is the hard gate: biorhythm alone, +sleep, +cycle, or
-// all three) - brief 001, decisions.md 2026-11-21/22 #2's "без выделения
-// виноватого источника" means every subset reads the same neutral way, not
-// a special-cased sentence for each.
-function formatEnergySources(sources: EnergySource[], t: (key: string) => string): string {
-  const labelFor = (s: EnergySource) =>
-    s === 'biorhythm' ? t('care.energySourceBiorhythm') : s === 'sleep' ? t('care.energySourceSleep') : t('care.energySourceCycle');
-  const labels = sources.map(labelFor);
-  const and = t('care.energySourcesAnd');
-  const list =
-    labels.length === 1
-      ? labels[0]
-      : labels.length === 2
-        ? `${labels[0]} ${and} ${labels[1]}`
-        : `${labels.slice(0, -1).join(', ')} ${and} ${labels[labels.length - 1]}`;
-  return `${t('care.energySourcesPrefix')} ${list}`;
+// specs/001 section 2.5 (2026-12-18) - cycle phase is shown next to the
+// indicator as a separate, non-numeric context element, never joined into
+// the indicator's own source line (which is now always just "По сну" -
+// there's only ever one real source, so there's no list to join any more).
+function cyclePhaseLabelKey(phase: CyclePhase): string {
+  return phase === 'menstrual'
+    ? 'care.cyclePhaseMenstrual'
+    : phase === 'follicular'
+      ? 'care.cyclePhaseFollicular'
+      : phase === 'ovulation'
+        ? 'care.cyclePhaseOvulation'
+        : 'care.cyclePhaseLuteal';
 }
 
 export function CareScreen({ navigation }: any) {
@@ -88,25 +76,30 @@ export function CareScreen({ navigation }: any) {
   // getters alone no longer cover this screen's cases.
   const [, forceRerender] = useState(0);
   useEffect(() => subscribeOnboardingProfile(() => forceRerender((n) => n + 1)), []);
-  const birthDate = getOnboardingBirthDate();
+  const today = new Date();
   const sleep = getOnboardingSleep();
   const cycle = getOnboardingCycle();
-  const energy = computeEnergy({ birthDate, sleep, cycle, today: new Date() });
-  // "Complete" = every source this profile could have is actually present -
-  // cycle only counts as "missing" for a profile the cycle step applies to
-  // at all (male profiles never get a cycle component, that's not a gap to
-  // report - see lib/onboardingProfile.ts's includesCycleStep). Only an
-  // incomplete read gets the small second line (decisions.md 2026-11-21/22
-  // #2: "При частичных данных" specifically).
-  const expectedSources = includesCycleStep() ? 3 : 2;
+  // specs/001 section 2.5 (2026-12-18 decision) - sleep alone, no biorhythm,
+  // no cycle in the formula. `null` means no sleep entered at all (the
+  // indicator's own hard gate now, not date of birth).
+  const energy = computeEnergy({ sleep, today });
   const energyCaption = !energy
-    ? t('care.noDataCaption')
+    ? t('care.sleepGhostCaption')
     : energy.value < 40
       ? t('care.lowEnergy')
       : energy.value < 70
         ? t('care.mediumEnergy')
         : t('care.highEnergy');
-  const energySourcesLine = energy && energy.sources.length < expectedSources ? formatEnergySources(energy.sources, t) : null;
+  // Always "По сну" once there's a number to show - the indicator no longer
+  // branches on "with/without cycle" (section 2.5: cycle never feeds this
+  // number), so there's nothing left to conditionally reveal here any more.
+  const energySourcesLine = energy ? `${t('care.energySourcesPrefix')} ${t('care.energySourceSleep')}` : null;
+  // Cycle phase - a separate, non-numeric context element next to the
+  // indicator (section 2.5, "Вариант C"), shown whenever a real cycle range
+  // is on file, independently of whether the indicator itself has a number
+  // yet. Not shown for "doesn't apply to me" or "hasn't answered that step"
+  // - there's no phase to name in either case.
+  const cyclePhaseContext = cycle.range && !cycle.notApplicable ? t('care.cyclePhaseContext', { phase: t(cyclePhaseLabelKey(getCyclePhase(cycle.range, today))) }) : null;
   // 3 tiles + 2×12px gaps + 2×16px side margins, derived from the real
   // screen width instead of MiniRitualTile's own literal 116 - that only
   // held on the Figma reference width, overflowed on a narrower real
@@ -168,13 +161,27 @@ export function CareScreen({ navigation }: any) {
         </View>
 
         <View style={{ marginTop: GAP.conditionToRing }}>
+          {/* specs/001 section 2.5 - the indicator's own name, shown in both
+              states (not only once it has a real number), same way
+              BiorhythmChart's ring labels stay visible (just dimmed) in its
+              own ghost mode. */}
+          <Text style={styles.indicatorTitle}>{t('care.indicatorTitle')}</Text>
           <ResourceRing value={energy?.value ?? 0} caption={energyCaption} ghost={!energy} />
           {energySourcesLine ? <Text style={styles.energySourcesLine}>{energySourcesLine}</Text> : null}
           {!energy ? (
             <View style={styles.missingDataChips}>
-              <NavChip icon="clock" label={t('care.noDataChipBirthDate')} onPress={() => navigation.navigate('ProfileDateOfBirth', { returnTo: 'Care' })} />
+              <NavChip
+                icon="sleep"
+                label={t('care.sleepGhostCta')}
+                onPress={() => navigation.navigate('ProfileSleepSchedule', { returnTo: 'Care' })}
+              />
             </View>
           ) : null}
+          {/* Cycle phase - a separate, non-numeric context element, visually
+              set apart from the ring's own number/source line (section 2.5
+              "Вариант C"): never joined into `energySourcesLine`, doesn't
+              change when sleep is missing or present. */}
+          {cyclePhaseContext ? <Text style={styles.cyclePhaseContext}>{cyclePhaseContext}</Text> : null}
         </View>
 
         <View style={[styles.whatHelps, { marginTop: GAP.ringToWhatHelps }]}>
@@ -199,9 +206,33 @@ export function CareScreen({ navigation }: any) {
                 same day (left a dead gap under 1-line titles - see
                 MiniRitualTile.tsx). 31 = 44 - 12*1.1 (one line's worth of
                 the 12px title size, after 2026-10-01's 13->12 drop for
-                "Медитация"). */}
-            <MiniRitualTile width={tileWidth} icon="seaWaves" title={t('care.tileNature')} time={t('care.timeMinutes', { n: 10 })} iconMarginBottom={31} />
-            <MiniRitualTile width={tileWidth} icon="lotus" title={t('care.tileMeditation')} time={t('care.timeMinutes', { n: 10 })} />
+                "Медитация"). Plan section B - honest `available=false`, same
+                real gap NavChip's own "Звуки природы" chip already shows
+                (same content, same missing audio file, one status now
+                instead of a dead tap on this row and a real "Скоро" on the
+                chip row below for the exact same thing). */}
+            <MiniRitualTile
+              width={tileWidth}
+              icon="seaWaves"
+              title={t('care.tileNature')}
+              time={t('care.timeMinutes', { n: 10 })}
+              iconMarginBottom={31}
+              available={false}
+              soonLabel={t('tea.soonBadge')}
+            />
+            {/* Plan section B - was rendered with no onPress even though the
+                route already existed and works from the chip row below
+                (FEATURE_CARE_PRACTICES); same destination, now from both
+                places, same as Breathing already does. */}
+            <MiniRitualTile
+              width={tileWidth}
+              icon="lotus"
+              title={t('care.tileMeditation')}
+              time={t('care.timeMinutes', { n: 10 })}
+              onPress={FEATURE_CARE_PRACTICES ? () => navigation.navigate('MeditationList') : undefined}
+              available={FEATURE_CARE_PRACTICES}
+              soonLabel={t('tea.soonBadge')}
+            />
           </View>
         </View>
 
@@ -291,7 +322,11 @@ export function CareScreen({ navigation }: any) {
               subtitle={t('care.article3Subtitle')}
               onPress={() => navigation.navigate('ArticlePauses')}
             />
-            <Pressable>
+            {/* Plan section B/H - was a Pressable with no onPress, despite
+                the underline promising a real destination. Only 3 articles
+                exist, so this is a deliberately tiny list screen
+                (ArticlesListScreen.tsx), not a second content system. */}
+            <Pressable onPress={() => navigation.navigate('ArticlesList')}>
               <Text style={styles.allArticles}>{t('care.allArticles')}</Text>
             </Pressable>
           </View>
@@ -334,6 +369,28 @@ const styles = StyleSheet.create({
     marginTop: 16,
     flexDirection: 'row',
     justifyContent: 'center',
+  },
+  // specs/001 section 2.5 - the indicator's own name, a plain small label
+  // above the ring (not inside it, not the ring's own caption below the
+  // number), shown regardless of whether the ring has a real value yet.
+  indicatorTitle: {
+    marginBottom: 8,
+    textAlign: 'center',
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  // Deliberately a distinct style from `energySourcesLine` (not reusing it
+  // verbatim) - section 2.5 is explicit that this context element must read
+  // as visually separate, never merged into the ring's own number/source
+  // line.
+  cyclePhaseContext: {
+    marginTop: 12,
+    textAlign: 'center',
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 13 * 1.35,
+    color: colors.textSecondary,
   },
   whatHelps: {},
   // All 3 section titles ("Что поможет сейчас"/"Чай как ритуал"/"О теле и

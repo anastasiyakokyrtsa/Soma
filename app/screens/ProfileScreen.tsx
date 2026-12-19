@@ -20,6 +20,7 @@ import {
   subscribeOnboardingProfile,
   resetOnboardingProfile,
 } from '../lib/onboardingProfile';
+import { clearJournalEntries } from '../lib/journalEntries';
 
 // Full "Профиль" screen (ADR 002/persistence brief, 2026-12-18) - reached
 // from Home's own header avatar (HomeScreen.tsx's ProfileIcon, previously
@@ -95,6 +96,13 @@ export function ProfileScreen({ navigation }: any) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const onConfirmReset = async () => {
     await resetOnboardingProfile();
+    // ADR 002 section 8's key list for this action (profile,
+    // dailyObservations, journalEntries - minus language): a demo reset
+    // that left someone else's journal entries behind while the rest of
+    // the profile came back empty would be the same inconsistent
+    // half-reset the ADR argues against. resetOnboardingProfile() itself
+    // is untouched - Journal is a separate store with its own key.
+    await clearJournalEntries();
     // Clears the whole stack, not just a `navigate` on top of it - Home/
     // Profile/whatever else was pushed must not still be reachable via back
     // after a reset (ADR 002 section 5: a demo reset has to actually land

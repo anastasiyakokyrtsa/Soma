@@ -103,7 +103,8 @@ const styles = StyleSheet.create({
   soonLabel: {
     marginTop: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    // 12, not the old 11 - see NavChip's own soonLabel comment.
+    fontSize: 12,
     color: colors.textSecondary,
   },
   previewButton: {

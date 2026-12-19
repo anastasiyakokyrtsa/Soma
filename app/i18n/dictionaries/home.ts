@@ -43,6 +43,16 @@ export const home = {
     daylightValue: '11 ч 26 мин',
     sunNote: 'Солнечная активность умеренная, день подойдёт для спокойной и сосредоточенной работы.',
 
+    // specs/001 section 2.6 (решение 2026-12-15/2026-12-18) - заменяет обе
+    // карточки MoonSunCard на Научной ветке Home (CircadianCard.tsx). Текст
+    // ещё не прошёл финальную тоновую проверку (та же оговорка, что и у
+    // индикатора, раздел 2.5) - рабочие формулировки, не финальные.
+    circadianTitle: 'Циркадный ритм',
+    circadianApproxNote: 'Примерная оценка по твоему обычному режиму сна — не точный личный замер',
+    circadianDipLabel: 'Спад внимания ~{time}',
+    circadianGhostText: 'Появится, когда отметишь сон за эту ночь',
+    circadianGhostCta: 'Указать сон',
+
     focusTitle: 'Фокус дня',
     focus1Title: 'Мягкий старт',
     focus1Text: 'Не время для рекордов, но отличный момент, чтобы мягко войти в ритм. Подойдут пилатес, растяжка или неспешная прогулка на свежем воздухе. Это поднимет настроение, вернёт лёгкость и немного сил.',
@@ -88,6 +98,12 @@ export const home = {
     daylight: 'Daylight',
     daylightValue: '11h 26m',
     sunNote: 'Solar activity is moderate today, a good day for calm, focused work.',
+
+    circadianTitle: 'Circadian rhythm',
+    circadianApproxNote: "An approximate estimate based on your usual sleep schedule - not a precise personal measurement",
+    circadianDipLabel: 'Afternoon dip ~{time}',
+    circadianGhostText: "Shows up once you log tonight's sleep",
+    circadianGhostCta: 'Add your sleep',
 
     focusTitle: "Today's focus",
     focus1Title: 'Gentle start',

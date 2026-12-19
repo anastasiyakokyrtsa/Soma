@@ -73,7 +73,13 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
   const [date, setDate] = useState<BirthDate>(getOnboardingBirthDate() ?? { day: 14, month: 5, year: 1995 });
   const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
   const t = useT();
-  const returnTo: 'Home' | 'Care' | 'Profile' | undefined = route?.params?.returnTo;
+  // 'Biorhythms' added 2026-12-19 (plan-full-completion section I) - same
+  // reasoning as 'Profile' below: Biorhythms is a top-level stack screen,
+  // not nested under 'Main', so it needs the same special-cased direct
+  // `navigation.navigate('Biorhythms')` rather than `navigate('Main', {
+  // screen: returnTo })` (which only resolves routes that actually live
+  // inside MainTabs).
+  const returnTo: 'Home' | 'Care' | 'Profile' | 'Biorhythms' | undefined = route?.params?.returnTo;
 
   const onChange = (_event: DateTimePickerEvent, selected?: Date) => {
     if (Platform.OS === 'android') setAndroidPickerOpen(false);
@@ -82,8 +88,8 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
 
   const onPressNext = () => {
     setOnboardingBirthDate(date);
-    if (returnTo === 'Profile') {
-      navigation.navigate('Profile');
+    if (returnTo === 'Profile' || returnTo === 'Biorhythms') {
+      navigation.navigate(returnTo);
     } else if (returnTo) {
       navigation.navigate('Main', { screen: returnTo });
     } else {

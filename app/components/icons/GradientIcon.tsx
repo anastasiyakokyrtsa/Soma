@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { gradients } from '../../theme';
 import { gradientIconPaths, type GradientIconName } from './gradientIconPaths';
@@ -18,7 +19,17 @@ export type { GradientIconName };
 // component, just most visible here.
 export function GradientIcon({ name, size }: { name: GradientIconName; size: number }) {
   const def = gradientIconPaths[name];
-  const gradIds = def.paths.map((_, i) => `${name}Grad${i}`);
+  // `uid` (same `useId()` fix SleepWheelPicker.tsx already applied for its
+  // own gradient/filter ids, same root cause) - bare `${name}Grad${i}` meant
+  // every mounted instance of the *same* icon name shared one literal id.
+  // native-stack keeps the previous screen mounted (not unmounted) under the
+  // current one, so two screens showing the same icon at once (found via
+  // ArticlesListScreen.tsx, pushed from CareScreen which renders the same
+  // 'water'/'sun'/'clock' icons in its own article list) left one instance's
+  // gradient fill resolving to a definition the browser considered "already
+  // used," rendering that icon with no visible fill at all.
+  const uid = useId();
+  const gradIds = def.paths.map((_, i) => `${name}Grad${i}-${uid}`);
 
   return (
     <Svg width={size} height={size} viewBox={def.viewBox}>

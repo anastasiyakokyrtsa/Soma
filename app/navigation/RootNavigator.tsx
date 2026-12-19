@@ -32,12 +32,16 @@ import { BiorhythmsScreen } from '../screens/BiorhythmsScreen';
 import { ArticleWaterScreen } from '../screens/ArticleWaterScreen';
 import { ArticleLightScreen } from '../screens/ArticleLightScreen';
 import { ArticlePausesScreen } from '../screens/ArticlePausesScreen';
+import { ArticlesListScreen } from '../screens/ArticlesListScreen';
 import { MeditationListScreen } from '../screens/MeditationListScreen';
 import { MeditationInfoScreen } from '../screens/MeditationInfoScreen';
 import { MeditationSessionScreen } from '../screens/MeditationSessionScreen';
 import { MeditationCompleteScreen } from '../screens/MeditationCompleteScreen';
 import { StoriesListScreen } from '../screens/StoriesListScreen';
 import { StoryReaderScreen } from '../screens/StoryReaderScreen';
+import { JournalEntryEditorScreen } from '../screens/JournalEntryEditorScreen';
+import { JournalEntryViewScreen } from '../screens/JournalEntryViewScreen';
+import { StoryCompleteScreen } from '../screens/StoryCompleteScreen';
 
 // Single stack for the whole app: splash -> onboarding -> "Main" (the tab
 // navigator). Splash auto-advances (see SplashScreen.tsx); AboutApp3 calls
@@ -94,6 +98,17 @@ export function RootNavigator() {
         <Stack.Screen name="ProfileMenstrualCycle" component={ProfileMenstrualCycleScreen} />
         <Stack.Screen name="ProfileMood" component={ProfileMoodScreen} />
         <Stack.Screen name="Main" component={MainTabs} />
+        {/* Pushed from Journal's main list (spec 001 §9 screens 1/3/4/5) -
+            one editor component for both create (no `id` param) and edit
+            (`{ id }`), one read-only view screen for both opening an
+            existing entry from the list and landing on a freshly-saved one
+            (JournalEntryEditorScreen.tsx replaces itself with this on
+            save, so Journal's "first entry -> straight to view, not back
+            to list" state-graph rule holds for every save, not just the
+            first). See JournalScreen.tsx/JournalEntryEditorScreen.tsx/
+            JournalEntryViewScreen.tsx for the full flow. */}
+        <Stack.Screen name="JournalEntryEditor" component={JournalEntryEditorScreen} />
+        <Stack.Screen name="JournalEntryView" component={JournalEntryViewScreen} />
         {/* Pushed from Home's header avatar (ProfileIcon) - persistence brief,
             2026-12-18. A top-level screen, not a tab (see MainTabs.tsx's own
             comment: Figma's bottom bar has no Profile tab, not reopened by
@@ -128,6 +143,9 @@ export function RootNavigator() {
             broken-route situation Water had before 2026-09-16. */}
         <Stack.Screen name="ArticleLight" component={ArticleLightScreen} />
         <Stack.Screen name="ArticlePauses" component={ArticlePausesScreen} />
+        {/* Pushed from Care's "Посмотреть все статьи" link - plan-full-
+            completion-2026-12-18 section B/H, was a dead Pressable before. */}
+        <Stack.Screen name="ArticlesList" component={ArticlesListScreen} />
         {/* Pushed from Care's "Медитации" chip - brief 003 / decisions.md
             2026-11-21/22 #6, gated by FEATURE_CARE_PRACTICES. */}
         <Stack.Screen name="MeditationList" component={MeditationListScreen} />
@@ -137,6 +155,11 @@ export function RootNavigator() {
         {/* Pushed from Care's "Сказки" chip - same brief/flag. */}
         <Stack.Screen name="StoriesList" component={StoriesListScreen} />
         <Stack.Screen name="StoryReader" component={StoryReaderScreen} />
+        {/* Reached once StoryReader's useTimedReveal finishes revealing the
+            last sentence - plan-full-completion section E/K, "no practice
+            left without a finish" (same idea MeditationComplete already
+            covers, see StoryCompleteScreen.tsx). */}
+        <Stack.Screen name="StoryComplete" component={StoryCompleteScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

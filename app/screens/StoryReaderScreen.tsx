@@ -29,6 +29,11 @@ import { useLanguage } from '../i18n/LanguageContext';
 // lines dim as newer ones arrive, and the whole screen darkens gradually
 // as the story progresses - both read as "settling into sleep", not just
 // a visual flourish.
+// Same hold constant MeditationSessionScreen uses before its own
+// navigation.replace - long enough to let the last sentence actually be
+// read, not an abrupt cut to the complete screen the instant it fades in.
+const HOLD_AFTER_LAST_MS = 4000;
+
 export function StoryReaderScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
@@ -39,7 +44,7 @@ export function StoryReaderScreen({ navigation, route }: any) {
   const sentences = story.sentences[language];
 
   const [paused, setPaused] = useState(false);
-  const { revealed } = useTimedReveal(
+  const { revealed, finished } = useTimedReveal(
     sentences.length,
     (i) => {
       const base = estimateReadMs(sentences[i - 1], { msPerWord: 230, settleMs: 1000, minMs: 2600, maxMs: 9000 });
@@ -49,6 +54,17 @@ export function StoryReaderScreen({ navigation, route }: any) {
     },
     paused,
   );
+
+  // Same "hold on the last line, then move on" shape MeditationSessionScreen
+  // already uses for its own `finished` - the story used to have no finish
+  // at all (plan-full-completion section E/K), the last sentence just sat
+  // there with nothing happening next.
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => navigation.replace('StoryComplete', { id: story.id }), HOLD_AFTER_LAST_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
 
   // `any`, not `useRef<ScrollView>` - RN 0.86's new ref typing
   // (`ScrollViewInstance`) doesn't line up with `ScrollView` the component

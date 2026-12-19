@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, useWindowDimensions, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily } from '../theme';
+import { colors, fontFamily, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { StoryProgress } from '../components/StoryProgress';
 import { TeaRecipeRow } from '../components/TeaRecipeRow';
@@ -264,9 +264,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   title: {
-    fontFamily: fontFamily.bold,
-    fontSize: 30,
-    lineHeight: 30 * 1.15,
+    fontFamily: type.resultTitle.fontFamily,
+    fontSize: type.resultTitle.fontSize,
+    lineHeight: type.resultTitle.lineHeight,
     color: colors.textPrimary,
     textAlign: 'center',
   },

@@ -7,9 +7,18 @@ export const biorhythms = {
     tabWeek: 'Неделя',
     tabMonth: 'Месяц',
 
-    ringPhysical: 'Физиология',
+    // 'Физика', not 'Физиология' - matches BiorhythmChart's own RING_LABELS
+    // (Home/Care use that component's label; this full-screen view used to
+    // say something different for the identical ring).
+    ringPhysical: 'Физика',
     ringEmotional: 'Эмоции',
     ringIntellect: 'Интеллект',
+
+    // plan-full-completion-2026-12-18 section I - same copy as Home's own
+    // "noBirthDateText"/"noBirthDateLink" (home.ts), same situation, not a
+    // new wording invented for this screen.
+    noBirthDateText: 'Чтобы увидеть свой биоритм, укажи дату рождения',
+    noBirthDateLink: 'Указать дату рождения',
 
     summary:
       'Сегодня твоё состояние неравномерно: ум работает ясно и стабильно, физический ресурс — на среднем уровне, а эмоциональный фон находится в чувствительной фазе. Это день, когда важно не требовать от себя слишком многого и опираться на сильные стороны.',
@@ -58,6 +67,9 @@ export const biorhythms = {
     ringPhysical: 'Physical',
     ringEmotional: 'Emotional',
     ringIntellect: 'Intellectual',
+
+    noBirthDateText: 'Add your date of birth to see your biorhythm',
+    noBirthDateLink: 'Add date of birth',
 
     summary:
       "Today your rhythms aren't aligned. Your mind is clear and steady, your physical energy sits at a medium level, and your emotional state is in a more sensitive phase. On days like this, it's worth asking less of yourself and leaning on your strengths instead.",

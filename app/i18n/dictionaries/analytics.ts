@@ -2,7 +2,10 @@ export const analytics = {
   ru: {
     title: 'Аналитика',
     biorhythmsTitle: 'Биоритмы',
-    biorhythmsValue: '68% сегодня',
+    // plan-full-completion-2026-12-18 section I - was a hardcoded '68%
+    // сегодня' regardless of profile; now reads the real birth date
+    // (AnalyticsScreen.tsx), `{value}` is that real computed number.
+    biorhythmsValue: '{value}% сегодня',
     sleepTitle: 'Сон',
     sleepValue: '7ч 32 м',
     statesTitle: 'Состояния',
@@ -17,7 +20,7 @@ export const analytics = {
   en: {
     title: 'Analytics',
     biorhythmsTitle: 'Biorhythms',
-    biorhythmsValue: '68% today',
+    biorhythmsValue: '{value}% today',
     sleepTitle: 'Sleep',
     sleepValue: '7h 32m',
     statesTitle: 'State',

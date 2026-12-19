@@ -8,18 +8,32 @@ export const care = {
     mediumEnergy: 'Средний ресурс',
     highEnergy: 'Высокий ресурс',
 
-    // Brief 001 / decisions.md 2026-11-21/22 #2 - без даты рождения
-    // ResourceRing становится "призрачным" (трек без цветной дуги).
-    noDataCaption: 'Пока недостаточно данных',
-    noDataChipBirthDate: 'Дата рождения',
-    // Вторая строка под подписью, когда дата рождения есть, но сон и/или
-    // цикл ещё не введены - нейтрально перечисляет, что реально учтено
-    // сегодня, без выделения "виноватого" источника.
+    // specs/001 section 2.5 (её прямое решение, 2026-12-18) - название
+    // индикатора, показывается отдельной строкой над кольцом в обоих
+    // состояниях (есть сон/нет сна), не только когда он посчитан.
+    indicatorTitle: 'Отражение сна',
+    // Хард-гейт индикатора теперь - сон, не дата рождения (раздел 2.5):
+    // без него кольцо остаётся призрачным (трек без цветной дуги), как и
+    // раньше, просто по другой причине.
+    sleepGhostCta: 'Указать сон',
+    sleepGhostCaption: 'Появится, когда отметишь сон за эту ночь',
+    // Строка-источник под кольцом - всегда "По сну" теперь (раздел 2.5:
+    // индикатор больше не ветвится на "с циклом"/"без цикла"), не только
+    // при частичных данных, как раньше.
     energySourcesPrefix: 'По',
-    energySourceBiorhythm: 'биоритму',
     energySourceSleep: 'сну',
-    energySourceCycle: 'циклу',
-    energySourcesAnd: 'и',
+
+    // Раздел 2.5, "Вариант C" - фаза цикла больше не часть этого числа, но
+    // показывается рядом отдельным, не считаемым контекстом, если цикл
+    // отслеживается. Формулировка - её рабочий кандидат из спеки, ещё не
+    // прошла финальную тоновую проверку (та же оговорка, что и у текста
+    // самого индикатора).
+    cyclePhaseMenstrual: 'Менструация',
+    cyclePhaseFollicular: 'Фолликулярная фаза',
+    cyclePhaseOvulation: 'Овуляция',
+    cyclePhaseLuteal: 'Лютеиновая фаза',
+    cyclePhaseContext:
+      'Фаза цикла: {phase} — у части людей это фаза с типично более низким ресурсом, но это очень индивидуально.',
 
     whatHelpsTitle: 'Что поможет сейчас',
     tileBreathing: 'Дыхание',
@@ -57,13 +71,17 @@ export const care = {
     mediumEnergy: 'Medium energy',
     highEnergy: 'High energy',
 
-    noDataCaption: 'Not enough data yet',
-    noDataChipBirthDate: 'Date of birth',
+    indicatorTitle: 'Reflection of your sleep',
+    sleepGhostCta: 'Add your sleep',
+    sleepGhostCaption: "Shows up once you log tonight's sleep",
     energySourcesPrefix: 'Based on',
-    energySourceBiorhythm: 'biorhythm',
     energySourceSleep: 'sleep',
-    energySourceCycle: 'cycle',
-    energySourcesAnd: 'and',
+
+    cyclePhaseMenstrual: 'Period',
+    cyclePhaseFollicular: 'Follicular phase',
+    cyclePhaseOvulation: 'Ovulation',
+    cyclePhaseLuteal: 'Luteal phase',
+    cyclePhaseContext: 'Cycle phase: {phase} - for some people this phase tends to come with lower energy, but it varies a lot from person to person.',
 
     whatHelpsTitle: 'What might help right now',
     tileBreathing: 'Breathing',

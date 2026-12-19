@@ -95,7 +95,12 @@ export function pickFocusCards({
   if (p6Condition) candidates.push(P6);
 
   if (candidates.length === 0) {
-    const energy: EnergyResult | null = computeEnergy({ birthDate, sleep, cycle, today });
+    // specs/001 section 2.1's own table entry for this row: P7 reads the
+    // same computeEnergy() the indicator does, not a second constant, so it
+    // automatically inherited the sleep-only formula (2026-12-18) the
+    // moment that function's own signature changed - nothing else here
+    // needed to change for P7 itself to stop depending on biorhythm/cycle.
+    const energy: EnergyResult | null = computeEnergy({ sleep, today });
     if (energy && energy.value < COMPOSITE_LOW_MAX) candidates.push(P7);
   }
 
