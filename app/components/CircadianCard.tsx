@@ -1,10 +1,20 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import Svg, { Path, Line, Text as SvgText, Defs, RadialGradient, Stop, Rect, Filter, FeGaussianBlur } from 'react-native-svg';
-import { colors, fontFamily, glow, radius } from '../theme';
+import Svg, { Path, Line, Text as SvgText, Defs, LinearGradient, Stop, Filter, FeGaussianBlur } from 'react-native-svg';
+import { colors, fontFamily, glow } from '../theme';
 import type { SleepSchedule } from '../lib/onboardingProfile';
 import { useT } from '../i18n/useT';
 import { getFontScale } from '../lib/fontScale';
-import { DIP_OFFSET_HOURS, WINDOW_HOURS, alertnessAt, getDipClockLabel } from '../lib/circadian';
+import { GradientIcon } from './icons/GradientIcon';
+import {
+  DIP_OFFSET_HOURS,
+  PEAK_OFFSET_HOURS,
+  WINDOW_HOURS,
+  alertnessAt,
+  formatClockHour,
+  getDipClockLabel,
+  getPeakClockLabel,
+  wakeHourFromSchedule,
+} from '../lib/circadian';
 
 // Replaces the two MoonSunCard instances that used to sit here
 // (specs/001-personalizatsiya-home-care-analytics.md section 2.6) - Moon/Sun
@@ -56,16 +66,34 @@ const CARD_W = 336;
 const CURVE_SAMPLES = 48;
 const CHART_H = 96;
 
-function buildPath(chartW: number): string {
-  const points: string[] = [];
+function curvePoints(chartW: number): { x: number; y: number }[] {
+  const points: { x: number; y: number }[] = [];
   for (let i = 0; i <= CURVE_SAMPLES; i++) {
     const frac = i / CURVE_SAMPLES;
     const h = frac * WINDOW_HOURS;
-    const x = frac * chartW;
-    const y = CHART_H - (alertnessAt(h) / 100) * CHART_H;
-    points.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+    points.push({ x: frac * chartW, y: CHART_H - (alertnessAt(h) / 100) * CHART_H });
   }
-  return points.join(' ');
+  return points;
+}
+
+function buildPath(points: { x: number; y: number }[]): string {
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+}
+
+// ui-designer consult 2026-12-21 (recommendation #1): closes the stroke
+// path back down to the baseline so it can be filled, giving the curve
+// visual mass instead of a bare line. Same points as the stroke above -
+// not a second curve to keep in sync.
+function buildAreaPath(points: { x: number; y: number }[], chartW: number): string {
+  return `${buildPath(points)} L${chartW.toFixed(1)},${CHART_H} L0,${CHART_H} Z`;
+}
+
+function yAt(points: { x: number; y: number }[], x: number): number {
+  // Nearest sample - CURVE_SAMPLES (48) over a 16h window is already finer
+  // than this marker needs to be pixel-exact.
+  let closest = points[0];
+  for (const p of points) if (Math.abs(p.x - x) < Math.abs(closest.x - x)) closest = p;
+  return closest.y;
 }
 
 export function CircadianCard({
@@ -91,86 +119,120 @@ export function CircadianCard({
   // headline), but the same root cause, so caught here too.
   const fontScale = getFontScale();
   const ghost = sleep === null;
+  const chartH = CHART_H * scale;
+  const points = ghost ? [] : curvePoints(chartW);
   const dipX = ghost ? 0 : (DIP_OFFSET_HOURS / WINDOW_HOURS) * chartW;
+  const peakX = ghost ? 0 : (PEAK_OFFSET_HOURS / WINDOW_HOURS) * chartW;
+  const peakY = ghost ? 0 : (yAt(points, peakX) / CHART_H) * chartH;
   const dipClockLabel = ghost || !sleep ? '' : getDipClockLabel(sleep);
+  const peakClockLabel = ghost || !sleep ? '' : getPeakClockLabel(sleep);
+  // ui-designer consult 2026-12-21 (recommendation #2): a real hour axis
+  // under the chart - wake / peak / dip / end of the plotted window, each a
+  // real clock time computed the same way the dip label already was, not
+  // invented tick marks.
+  const wakeClockLabel = ghost || !sleep ? '' : formatClockHour(wakeHourFromSchedule(sleep));
+  const endClockLabel = ghost || !sleep ? '' : formatClockHour(wakeHourFromSchedule(sleep) + WINDOW_HOURS);
 
   return (
-    <View style={[styles.card, { width }]}>
-      {/* Same --card-fill recipe as MoonSunCard/NavChip/MiniRitualTile -
-          reusing the one established card background, not inventing a new
-          one for this new card. */}
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <RadialGradient id="circadianFill" cx="50%" cy="50%" r="70.7%">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0.1} />
-            <Stop offset="0.318" stopColor="#000000" stopOpacity={0.1} />
-            <Stop offset="1" stopColor={colors.violet300} stopOpacity={0.2} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#circadianFill)" />
-      </Svg>
-      <View style={styles.whiteWash} pointerEvents="none" />
-
-      <View style={styles.inner}>
-        <Text style={[styles.title, { fontSize: 22 * scale, lineHeight: 22 * 1.2 * scale }]}>{t('home.circadianTitle')}</Text>
-
-        <View style={{ width: chartW, height: CHART_H * scale, marginTop: 16 * scale }}>
-          <Svg width={chartW} height={CHART_H * scale} viewBox={`0 0 ${chartW} ${CHART_H}`}>
-            <Defs>
-              <Filter id="circadianGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <FeGaussianBlur stdDeviation={glow.chartViolet.blur} />
-              </Filter>
-            </Defs>
-            {ghost ? (
-              // Same muted dashed-contour language BiorhythmChart's own
-              // ghost mode uses - a flat line, not a demo curve and not
-              // empty.
-              <Line x1={0} y1={CHART_H / 2} x2={chartW} y2={CHART_H / 2} stroke={colors.textDisabled} strokeOpacity={0.5} strokeWidth={1.5} strokeDasharray="6 8" />
-            ) : (
-              <>
-                <Path d={buildPath(chartW)} fill="none" stroke={glow.chartViolet.color} strokeWidth={2} filter="url(#circadianGlow)" />
-                <Path d={buildPath(chartW)} fill="none" stroke={colors.violet300} strokeWidth={2} />
-                <Line x1={dipX} y1={0} x2={dipX} y2={CHART_H} stroke={colors.textSecondary} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="3 5" />
-                <SvgText x={dipX} y={14 * fontScale} fontSize={11 * fontScale} fontFamily={fontFamily.medium} fill={colors.textSecondary} textAnchor="middle">
-                  {t('home.circadianDipLabel', { time: dipClockLabel })}
-                </SvgText>
-              </>
-            )}
-          </Svg>
-        </View>
-
-        {ghost ? (
-          <>
-            <Text style={styles.ghostCaption}>{t('home.circadianGhostText')}</Text>
-            <Pressable onPress={onPressAddSleep} hitSlop={6} style={{ marginTop: 8 }}>
-              <Text style={styles.ghostLink}>{t('home.circadianGhostCta')}</Text>
-            </Pressable>
-          </>
-        ) : (
-          <Text style={[styles.caption, { marginTop: 12 * scale }]}>{t('home.circadianApproxNote')}</Text>
-        )}
+    <View style={{ width }}>
+      {/* 2026-12-21, ui-designer consult (recommendation #5a): dropped this
+          card's own background/border - BiorhythmChart, the sibling section
+          this card now matches in width/placement, has no card chrome
+          either and gets its "designed" read entirely from content density
+          (axis, gridlines, rings). Keeping a small-card wash here on a
+          full-width hero section was the mismatch driving most of the
+          "too simple" read, more than any one missing visual ingredient. */}
+      <View style={{ width: chartW, height: chartH, alignSelf: 'center' }}>
+        <Svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${CHART_H}`}>
+          <Defs>
+            <Filter id="circadianGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <FeGaussianBlur stdDeviation={glow.chartViolet.blur} />
+            </Filter>
+            <LinearGradient id="circadianAreaFill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.violet300} stopOpacity={0.3} />
+              <Stop offset="1" stopColor={colors.violet300} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          {ghost ? (
+            // Same muted dashed-contour language BiorhythmChart's own
+            // ghost mode uses - a flat line, not a demo curve and not
+            // empty.
+            <Line x1={0} y1={CHART_H / 2} x2={chartW} y2={CHART_H / 2} stroke={colors.textDisabled} strokeOpacity={0.5} strokeWidth={1.5} strokeDasharray="6 8" />
+          ) : (
+            <>
+              <Path d={buildAreaPath(points, chartW)} fill="url(#circadianAreaFill)" />
+              <Path d={buildPath(points)} fill="none" stroke={glow.chartViolet.color} strokeWidth={2} filter="url(#circadianGlow)" />
+              <Path d={buildPath(points)} fill="none" stroke={colors.violet300} strokeWidth={2} />
+              <Line x1={dipX} y1={0} x2={dipX} y2={CHART_H} stroke={colors.textSecondary} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="3 5" />
+              <SvgText x={dipX} y={14 * fontScale} fontSize={11 * fontScale} fontFamily={fontFamily.medium} fill={colors.textSecondary} textAnchor="middle">
+                {t('home.circadianDipLabel', { time: dipClockLabel })}
+              </SvgText>
+            </>
+          )}
+        </Svg>
+        {/* Sun marker at the peak (ui-designer recommendation #3) - a real
+            RN view overlaid on the chart, not nested SVG markup, since
+            GradientIcon is its own standalone <Svg> with its own viewBox. */}
+        {!ghost ? (
+          <View style={[styles.peakIcon, { left: peakX - 7, top: peakY - 7 }]} accessibilityLabel={t('home.circadianPeakA11y', { time: peakClockLabel })}>
+            <GradientIcon name="sun" size={14} />
+          </View>
+        ) : null}
       </View>
+
+      {!ghost ? (
+        // Absolutely positioned at each label's real x-fraction of chartW
+        // (0 / PEAK_OFFSET/WINDOW / DIP_OFFSET/WINDOW / 1) - flexbox
+        // space-between would distribute 4 labels evenly instead, which
+        // doesn't match where the peak/dip actually sit on the curve above
+        // (4h and 8h into a 16h window land at 25%/50%, not the 33%/66% an
+        // even 4-way split would put them).
+        <View style={[styles.axisRow, { width: chartW, alignSelf: 'center' }]}>
+          <Text style={[styles.axisLabel, { left: 0 }]}>{wakeClockLabel}</Text>
+          {/* -14 is a rough half-width for a short "HH:MM" label at this
+              font size - not pixel-exact centering (no good RN-Web-safe way
+              to center on an unmeasured string), but close enough to read
+              as "under the point" instead of visibly offset from it. */}
+          <Text style={[styles.axisLabel, { left: peakX - 14 }]}>{peakClockLabel}</Text>
+          <Text style={[styles.axisLabel, { left: dipX - 14 }]}>{dipClockLabel}</Text>
+          <Text style={[styles.axisLabel, styles.axisLabelEnd]}>{endClockLabel}</Text>
+        </View>
+      ) : null}
+
+      {ghost ? (
+        <>
+          <Text style={styles.ghostCaption}>{t('home.circadianGhostText')}</Text>
+          <Pressable onPress={onPressAddSleep} hitSlop={6} style={{ marginTop: 8 }}>
+            <Text style={styles.ghostLink}>{t('home.circadianGhostCta')}</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Text style={[styles.caption, { marginTop: 12 * scale }]}>{t('home.circadianApproxNote')}</Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: radius.lg,
-    overflow: 'hidden',
+  peakIcon: {
+    position: 'absolute',
   },
-  whiteWash: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255,255,255,0.02)',
+  // Non-interactive reference labels, not BiorhythmChart's selectable axis -
+  // textTertiary (muted) rather than textPrimary/bold, so it reads as quiet
+  // context, not another control to tap. `height` fixed (not flex-sized by
+  // content) since every label inside is `position:'absolute'`.
+  axisRow: {
+    height: 14,
+    marginTop: 4,
   },
-  inner: {
-    padding: 16,
-    alignItems: 'center',
+  axisLabel: {
+    position: 'absolute',
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+    color: colors.textTertiary,
   },
-  title: {
-    alignSelf: 'flex-start',
-    fontFamily: fontFamily.bold,
-    color: colors.textPrimary,
+  axisLabelEnd: {
+    right: 0,
   },
   caption: {
     textAlign: 'center',

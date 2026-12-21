@@ -2,7 +2,16 @@ import type { Language } from '../LanguageContext';
 
 export const home = {
   ru: {
+    // 2026-12-21, her catch: this was always "Доброе утро" regardless of
+    // real time of day. Split into 4 bands (lib/greeting.ts picks one from
+    // the device clock) rather than keeping one key - `greeting` itself no
+    // longer used directly, kept only as the dictionary's own fallback if
+    // a lookup ever somehow misses.
     greeting: 'Доброе утро, {name}',
+    greetingMorning: 'Доброе утро, {name}',
+    greetingAfternoon: 'Добрый день, {name}',
+    greetingEvening: 'Добрый вечер, {name}',
+    greetingNight: 'Доброй ночи, {name}',
     // Fallback only — persistence brief, 2026-12-18: name is a mandatory
     // onboarding step (NameScreen), so an empty stored name is an edge case
     // (skipped onboarding, or a cleared/corrupt profile blob), not the
@@ -50,6 +59,10 @@ export const home = {
     circadianTitle: 'Циркадный ритм',
     circadianApproxNote: 'Примерная оценка по твоему обычному режиму сна — не точный личный замер',
     circadianDipLabel: 'Спад внимания ~{time}',
+    // a11y only (ui-designer consult 2026-12-21's peak marker) - no visible
+    // on-screen label, same pattern as the dip's own SvgText caption but
+    // for the sun glyph, which has no text of its own to read.
+    circadianPeakA11y: 'Пик внимания ~{time}',
     circadianGhostText: 'Появится, когда отметишь сон за эту ночь',
     circadianGhostCta: 'Указать сон',
 
@@ -66,6 +79,10 @@ export const home = {
   },
   en: {
     greeting: 'Good morning, {name}',
+    greetingMorning: 'Good morning, {name}',
+    greetingAfternoon: 'Good afternoon, {name}',
+    greetingEvening: 'Good evening, {name}',
+    greetingNight: 'Good night, {name}',
     defaultGreetingName: 'traveler',
     biorhythmsTitle: 'Biorhythms',
     biorhythmsDetails: 'Details',
@@ -102,6 +119,7 @@ export const home = {
     circadianTitle: 'Circadian rhythm',
     circadianApproxNote: "An approximate estimate based on your usual sleep schedule - not a precise personal measurement",
     circadianDipLabel: 'Afternoon dip ~{time}',
+    circadianPeakA11y: 'Peak alertness ~{time}',
     circadianGhostText: "Shows up once you log tonight's sleep",
     circadianGhostCta: 'Add your sleep',
 

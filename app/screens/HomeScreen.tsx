@@ -23,6 +23,7 @@ import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscrib
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
 import { getFontScale } from '../lib/fontScale';
+import { getGreetingKey } from '../lib/greeting';
 
 // WF "Home v2" (Figma node 579:510) - 1:1 from get_design_context + the kit's
 // already-finished components (Biorhythm Chart, Moon and Sun Activity, Quote
@@ -47,8 +48,12 @@ const GAP = {
   // 2026-08-20, then reverted the same day ("ты наверное прав, давай между
   // блоками вернем 60 пикселей") - back to a uniform 60 for every block
   // transition (not the original non-uniform literal Figma deltas 60/67/110).
-  paragraphToMoonsun: 60,
-  moonsunToFocusTitle: 60,
+  // Renamed from paragraphToMoonsun/moonsunToFocusTitle (2026-12-21): the
+  // card now has its own title above it, same shape as every other section
+  // on this screen, instead of a title baked inside the card itself.
+  paragraphToCircadianTitle: 60,
+  circadianTitleToCard: 20,
+  circadianToFocusTitle: 60,
   focusTitleToCards: 20,
   cardsToQuote: 60,
 };
@@ -265,7 +270,7 @@ export function HomeScreen({ navigation }: any) {
       >
         <View style={styles.content}>
           <View style={styles.greetingRow}>
-            <GreetingHeading text={t('home.greeting', { name: getOnboardingName() || t('home.defaultGreetingName') })} />
+            <GreetingHeading text={t(getGreetingKey(), { name: getOnboardingName() || t('home.defaultGreetingName') })} />
             <Pressable
               onPress={() => navigation.navigate('Profile')}
               hitSlop={10}
@@ -318,22 +323,23 @@ export function HomeScreen({ navigation }: any) {
         {/* specs/001 section 2.6 (decided 2026-12-15, scoped 2026-12-18) -
             replaces the two MoonSunCard instances (Moon/Sun activity, the
             Astrological branch's own content, not this - the Научная -
-            branch's Home) 1:1 at this same spot in this same horizontal
-            scroll. Only one card now where there used to be two. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginTop: GAP.paragraphToMoonsun }}
-          contentContainerStyle={styles.moonsunScroll}
-        >
+            branch's Home) at this same spot. 2026-12-21, her catch: this
+            used to be the one card left in what was a horizontal scroll
+            built for two - no longer needed with a single card, and it was
+            narrower than every other block on this screen (`cardWidth`,
+            sized for FocusCard's own horizontal-peek row below, not a
+            full-width block). Now a plain title + full-width card, same
+            shape as Биоритмы/"Что поможет сейчас" above and below it. */}
+        <Text style={[styles.focusTitle, { marginTop: GAP.paragraphToCircadianTitle }]}>{t('home.circadianTitle')}</Text>
+        <View style={{ marginTop: GAP.circadianTitleToCard }}>
           <CircadianCard
-            width={cardWidth}
+            width={chartWidth}
             sleep={sleep}
             onPressAddSleep={() => navigation.navigate('ProfileSleepSchedule', { returnTo: 'Home' })}
           />
-        </ScrollView>
+        </View>
 
-        <Text style={[styles.focusTitle, { marginTop: GAP.moonsunToFocusTitle }]}>{t('home.focusTitle')}</Text>
+        <Text style={[styles.focusTitle, { marginTop: GAP.circadianToFocusTitle }]}>{t('home.focusTitle')}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

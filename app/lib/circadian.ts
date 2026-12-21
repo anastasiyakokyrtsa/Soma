@@ -46,3 +46,10 @@ export function alertnessAt(hoursAfterWake: number): number {
 export function getDipClockLabel(sleep: SleepSchedule): string {
   return formatClockHour(wakeHourFromSchedule(sleep) + DIP_OFFSET_HOURS);
 }
+
+// 2026-12-21, ui-designer consult (home-card visual-polish pass): mirrors
+// getDipClockLabel - the peak marker added to the chart needs the same
+// clock-time computation, not a second parallel one.
+export function getPeakClockLabel(sleep: SleepSchedule): string {
+  return formatClockHour(wakeHourFromSchedule(sleep) + PEAK_OFFSET_HOURS);
+}
