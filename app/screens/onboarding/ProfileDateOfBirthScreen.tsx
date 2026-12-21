@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { ProfileStepLayout } from './ProfileStepLayout';
 import { colors, fontFamily } from '../../theme';
-import { formatBirthDate, type BirthDate } from '../../lib/biorhythm';
+import { DEFAULT_BIRTH_DATE, formatBirthDate, type BirthDate } from '../../lib/biorhythm';
 import { DateWheelPicker } from '../../components/DateWheelPicker';
 import { getOnboardingBirthDate, profileStepTotal, setOnboardingBirthDate } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
@@ -70,7 +70,7 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
   // Re-opening this screen to edit an already-answered date (from Profile)
   // should show that real value, not silently reset it back to the
   // placeholder default the very first run uses.
-  const [date, setDate] = useState<BirthDate>(getOnboardingBirthDate() ?? { day: 14, month: 5, year: 1995 });
+  const [date, setDate] = useState<BirthDate>(getOnboardingBirthDate() ?? DEFAULT_BIRTH_DATE);
   const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
   const t = useT();
   // 'Biorhythms' added 2026-12-19 (plan-full-completion section I) - same

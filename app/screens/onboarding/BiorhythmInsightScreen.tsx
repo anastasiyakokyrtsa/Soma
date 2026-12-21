@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontFamily, glow } from '../../theme';
 import { StarsBackground } from '../../components/StarsBackground';
 import { BackIcon } from '../../components/icons/BackIcon';
-import { getBiorhythmValues, getStandoutCycle, type BirthDate } from '../../lib/biorhythm';
+import { DEFAULT_BIRTH_DATE, getBiorhythmValues, getStandoutCycle, type BirthDate } from '../../lib/biorhythm';
 import {
   BIORHYTHM_INSIGHTS,
   BIORHYTHM_INSIGHT_DEMO,
@@ -56,7 +56,7 @@ const INSIGHT_BULB = require('../../assets/onboarding/insight-bulb.png');
 export function BiorhythmInsightScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const birth: BirthDate = route?.params?.birth ?? getOnboardingBirthDate() ?? { day: 14, month: 4, year: 1995 };
+  const birth: BirthDate = route?.params?.birth ?? getOnboardingBirthDate() ?? DEFAULT_BIRTH_DATE;
   const t = useT();
   const { language } = useLanguage();
 

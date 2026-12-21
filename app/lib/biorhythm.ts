@@ -1,4 +1,19 @@
 export type BirthDate = { day: number; month: number; year: number };
+
+// Neutral last-resort fallback for screens that need *some* birth date and
+// have neither a route param nor a stored profile (normally only reachable
+// via a direct DevMenu jump, not the real flow). 2026-12-21: two screens had
+// each hardcoded their own personal/arbitrary placeholder independently
+// (one her own real birth year, the other a slightly different month of
+// the same year) - a shared, computed-from-today value here means neither
+// looks like anyone's real birthday and neither silently drifts out of sync
+// with the other or with "a plausible age" as real time passes.
+const DEFAULT_BIRTH_YEAR_OFFSET = 28;
+export const DEFAULT_BIRTH_DATE: BirthDate = {
+  day: 1,
+  month: 0,
+  year: new Date().getFullYear() - DEFAULT_BIRTH_YEAR_OFFSET,
+};
 export type BiorhythmValues = { physical: number; emotional: number; intellect: number };
 
 // Classical biorhythm formula (physical 23-day / emotional 28-day /

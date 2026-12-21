@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
 import Animated, {
   useAnimatedScrollHandler,
@@ -116,6 +116,26 @@ function WheelColumn({
     },
     [commitFromOffset]
   );
+
+  // Her catch (2026-12-21): a fresh/default birth date (year 1995, set in
+  // ProfileDateOfBirthScreen) rendered the year column sitting at the very
+  // top of the list (1940) instead of scrolled to 1995, with the visible
+  // top rows dimmed - the opacity math was correctly computing distance
+  // from the *intended* center (scrollY's shared value, initialized
+  // correctly to `index * ROW_HEIGHT`), but the actual ScrollView itself
+  // never moved there. Root cause: the `contentOffset` prop below is only
+  // an initial hint, and react-native-web doesn't reliably apply it (the
+  // same "native scroll behavior is unreliable on web" class of issue as
+  // the mid-scroll snap fixed above). An imperative `scrollTo` once on
+  // mount is the reliable way to actually land there, same mechanism as
+  // the post-scroll re-snap.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: index * ROW_HEIGHT, animated: false });
+    // Mount-only: this sets the one-time initial position, not a reaction
+    // to every `index` change (user-driven changes already re-snap via
+    // commitFromOffset above).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <Animated.ScrollView
