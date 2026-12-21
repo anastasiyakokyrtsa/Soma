@@ -65,6 +65,9 @@ import {
 const CARD_W = 336;
 const CURVE_SAMPLES = 48;
 const CHART_H = 96;
+// 14 -> 20, her ask ("чуть крупнее") - also easier to center precisely on
+// the curve at this size than it was to judge at 14.
+const PEAK_ICON_SIZE = 20;
 
 function curvePoints(chartW: number): { x: number; y: number }[] {
   const points: { x: number; y: number }[] = [];
@@ -183,8 +186,11 @@ export function CircadianCard({
             RN view overlaid on the chart, not nested SVG markup, since
             GradientIcon is its own standalone <Svg> with its own viewBox. */}
         {!ghost ? (
-          <View style={[styles.peakIcon, { left: peakX - 7, top: peakY - 7 }]} accessibilityLabel={t('home.circadianPeakA11y', { time: peakClockLabel })}>
-            <GradientIcon name="sun" size={14} />
+          <View
+            style={[styles.peakIcon, { left: peakX - PEAK_ICON_SIZE / 2, top: peakY - PEAK_ICON_SIZE / 2 }]}
+            accessibilityLabel={t('home.circadianPeakA11y', { time: peakClockLabel })}
+          >
+            <GradientIcon name="sun" size={PEAK_ICON_SIZE} />
           </View>
         ) : null}
       </View>
@@ -243,8 +249,10 @@ const styles = StyleSheet.create({
   axisLabelEnd: {
     right: 0,
   },
+  // 2026-12-21, her ask: left-align, matching every other body text block
+  // on Home (e.g. the biorhythm paragraph, which has no textAlign override
+  // at all - plain left is this screen's own default, not a new choice).
   caption: {
-    textAlign: 'center',
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 13 * 1.35,
@@ -252,7 +260,6 @@ const styles = StyleSheet.create({
   },
   ghostCaption: {
     marginTop: 16,
-    textAlign: 'center',
     fontFamily: fontFamily.regular,
     fontSize: 14,
     color: colors.textDisabled,
