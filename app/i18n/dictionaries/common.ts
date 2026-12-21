@@ -12,6 +12,12 @@ export const common = {
     close: 'Закрыть',
     swipeLeft: 'Свайпни влево',
     save: 'Сохранить',
+    // SleepWheelPicker.tsx's center label - was hardcoded Russian-only even
+    // in the English build (2026-12-21, her catch). hoursOnly for a whole
+    // number of hours, hoursAndMinutes otherwise.
+    durationHoursOnly: '{h} ч',
+    durationHoursAndMinutes: '{h} ч {m} мин',
+    sleepDurationLabel: 'Длительность\nсна',
   },
   en: {
     continueButton: 'Continue',
@@ -26,5 +32,8 @@ export const common = {
     close: 'Close',
     swipeLeft: 'Swipe left',
     save: 'Save',
+    durationHoursOnly: '{h}h',
+    durationHoursAndMinutes: '{h}h {m}m',
+    sleepDurationLabel: 'Sleep\nduration',
   },
 };

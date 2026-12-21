@@ -12,6 +12,7 @@ import Svg, {
   FeGaussianBlur,
 } from 'react-native-svg';
 import { colors, fontFamily, gradients } from '../theme';
+import { useT } from '../i18n/useT';
 
 // WF18 "Какой у тебя обычно график сна?" — 1:1 from Figma node 402:2915
 // ("Sleep tracker", get_design_context + the real exported ring asset,
@@ -87,10 +88,13 @@ function circularDist(a: number, b: number) {
   const d = Math.abs(a - b) % LOOP_MIN;
   return Math.min(d, LOOP_MIN - d);
 }
-function formatDuration(min: number) {
+// 2026-12-21, her catch: hardcoded Russian even on the English build - `t`
+// passed in rather than calling useT() here directly, since this is a plain
+// module-level helper, not a component (hooks can't be called from it).
+function formatDuration(min: number, t: ReturnType<typeof useT>) {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m === 0 ? `${h} ч` : `${h} ч ${m} мин`;
+  return m === 0 ? t('common.durationHoursOnly', { h }) : t('common.durationHoursAndMinutes', { h, m });
 }
 
 // 12 evenly-spaced hour marks (every 30deg) - the 4 at 12/3/6/9 get a
@@ -132,6 +136,7 @@ export function SleepWheelPicker({
   // FAB's sleep sheet rendering a track ring with no colored arc and no
   // "Xh Ym" text while the onboarding step (mounted first) still worked.
   const uid = useId();
+  const t = useT();
   const center = size / 2;
   const outerRadius = (size * OUTER_RATIO) / 2;
   const stroke = outerRadius * STROKE_OF_OUTER;
@@ -314,10 +319,10 @@ export function SleepWheelPicker({
             textAnchor="middle"
             fill={`url(#sleepDurationGrad-${uid})`}
           >
-            {formatDuration(duration)}
+            {formatDuration(duration, t)}
           </SvgText>
         </Svg>
-        <Text style={styles.durationLabel}>Длительность{'\n'}сна</Text>
+        <Text style={styles.durationLabel}>{t('common.sleepDurationLabel')}</Text>
       </View>
 
       <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
