@@ -58,16 +58,6 @@ export type TeaCategoryContent = {
 export const TEA_CATEGORY_IDS = ['calming', 'softEnergy', 'focus', 'warmth'] as const;
 export type TeaCategoryId = (typeof TEA_CATEGORY_IDS)[number];
 
-const categorySoftEnergyImage = require('../assets/tea/category-soft-energy.png');
-const categoryFocusImage = require('../assets/tea/category-focus.png');
-const categoryWarmthImage = require('../assets/tea/category-warmth.png');
-
-// Same ratios TeaCategoriesScreen's own CATEGORIES array already uses for
-// these 3 thumbnails - not re-measured, just reused for the exact same file.
-const SOFT_ENERGY_RATIO = 734 / 686;
-const FOCUS_RATIO = 686 / 686;
-const WARMTH_RATIO = 686 / 686;
-
 export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
   // Real, already-shipped content - ported verbatim from the old SLIDES
   // array, text untouched.
@@ -144,9 +134,12 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
     introTitleLine1Key: 'tea.cat2IntroTitleLine1',
     introTitleLine2Key: 'tea.cat2IntroTitleLine2',
     introDescKey: 'tea.cat2IntroDesc',
-    introImage: categorySoftEnergyImage,
-    introImageRatio: SOFT_ENERGY_RATIO,
-    introIsPlaceholderImage: true,
+    // 2026-12-21, her explicit call: the shared bouquet (same file as
+    // "calming"'s own intro and Care's TeaIllustrationSway) goes on every
+    // category's own intro slide now, not just one - closes this category's
+    // placeholder-intro gap too.
+    introImage: require('../assets/tea/intro.png'),
+    introImageRatio: 690 / 1376,
     herbs: [
       {
         id: 'lemongrass',
@@ -198,9 +191,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
     introTitleLine1Key: 'tea.cat3IntroTitleLine1',
     introTitleLine2Key: 'tea.cat3IntroTitleLine2',
     introDescKey: 'tea.cat3IntroDesc',
-    introImage: categoryFocusImage,
-    introImageRatio: FOCUS_RATIO,
-    introIsPlaceholderImage: true,
+    introImage: require('../assets/tea/intro.png'),
+    introImageRatio: 690 / 1376,
     herbs: [
       {
         id: 'rosemary',
@@ -250,9 +242,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
     introTitleLine1Key: 'tea.cat4IntroTitleLine1',
     introTitleLine2Key: 'tea.cat4IntroTitleLine2',
     introDescKey: 'tea.cat4IntroDesc',
-    introImage: categoryWarmthImage,
-    introImageRatio: WARMTH_RATIO,
-    introIsPlaceholderImage: true,
+    introImage: require('../assets/tea/intro.png'),
+    introImageRatio: 690 / 1376,
     herbs: [
       {
         id: 'ginger',
