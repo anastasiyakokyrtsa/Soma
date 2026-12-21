@@ -76,8 +76,11 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
     introTitleLine1Key: 'tea.introTitleLine1',
     introTitleLine2Key: 'tea.introTitleLine2',
     introDescKey: 'tea.introDesc',
+    // 2026-12-21, her full tea-art redo: new bouquet (also now Care's
+    // TeaIllustrationSway artwork - same source file, see that component's
+    // own comment), trimmed to its own tight bounding box, real ratio below.
     introImage: require('../assets/tea/intro.png'),
-    introImageRatio: 358 / 669,
+    introImageRatio: 690 / 1376,
     herbs: [
       {
         id: 'camomile',
@@ -86,8 +89,10 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.camomileSpoon',
         kettleKey: 'tea.camomileKettle',
         clockKey: 'tea.camomileClock',
+        // 2026-12-21: re-rendered in the same new style/pass as categories
+        // 2-4's art - real ratio updated to match the new crop.
         image: require('../assets/tea/camomille.png'),
-        imageRatio: 228 / 468,
+        imageRatio: 682 / 1404,
       },
       {
         id: 'melissa',
@@ -107,7 +112,7 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         kettleKey: 'tea.lavenderKettle',
         clockKey: 'tea.lavenderClock',
         image: require('../assets/tea/lavender.png'),
-        imageRatio: 144 / 489,
+        imageRatio: 701 / 1513,
       },
       {
         id: 'valerian',
@@ -117,7 +122,7 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         kettleKey: 'tea.valerianKettle',
         clockKey: 'tea.valerianClock',
         image: require('../assets/tea/valeriana.png'),
-        imageRatio: 146 / 406,
+        imageRatio: 798 / 1387,
       },
       {
         id: 'linden',
@@ -127,7 +132,7 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         kettleKey: 'tea.lindenKettle',
         clockKey: 'tea.lindenClock',
         image: require('../assets/tea/linden.png'),
-        imageRatio: 157 / 406,
+        imageRatio: 862 / 1445,
       },
     ],
   },
@@ -150,9 +155,10 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.lemongrassSpoon',
         kettleKey: 'tea.lemongrassKettle',
         clockKey: 'tea.lemongrassClock',
-        image: categorySoftEnergyImage,
-        imageRatio: SOFT_ENERGY_RATIO,
-        isPlaceholderImage: true,
+        // 2026-12-21: real art lands, closing the placeholder gap this file's
+        // own header comment flagged (owner said she'd send art later).
+        image: require('../assets/tea/lemongrass.png'),
+        imageRatio: 683 / 1314,
       },
       {
         id: 'fireweed',
@@ -161,9 +167,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.fireweedSpoon',
         kettleKey: 'tea.fireweedKettle',
         clockKey: 'tea.fireweedClock',
-        image: categorySoftEnergyImage,
-        imageRatio: SOFT_ENERGY_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/fireweed.png'),
+        imageRatio: 559 / 1472,
       },
       {
         id: 'rosehip',
@@ -172,9 +177,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.rosehipSpoon',
         kettleKey: 'tea.rosehipKettle',
         clockKey: 'tea.rosehipClock',
-        image: categorySoftEnergyImage,
-        imageRatio: SOFT_ENERGY_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/rosehip.png'),
+        imageRatio: 867 / 1317,
       },
       {
         id: 'seaBuckthorn',
@@ -183,9 +187,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.seaBuckthornSpoon',
         kettleKey: 'tea.seaBuckthornKettle',
         clockKey: 'tea.seaBuckthornClock',
-        image: categorySoftEnergyImage,
-        imageRatio: SOFT_ENERGY_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/sea-buckthorn.png'),
+        imageRatio: 645 / 1459,
       },
     ],
   },
@@ -206,9 +209,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.rosemarySpoon',
         kettleKey: 'tea.rosemaryKettle',
         clockKey: 'tea.rosemaryClock',
-        image: categoryFocusImage,
-        imageRatio: FOCUS_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/rosemary.png'),
+        imageRatio: 437 / 1391,
       },
       {
         id: 'tulsi',
@@ -217,9 +219,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.tulsiSpoon',
         kettleKey: 'tea.tulsiKettle',
         clockKey: 'tea.tulsiClock',
-        image: categoryFocusImage,
-        imageRatio: FOCUS_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/tulsi.png'),
+        imageRatio: 604 / 1398,
       },
       {
         id: 'lemonVerbena',
@@ -228,9 +229,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.lemonVerbenaSpoon',
         kettleKey: 'tea.lemonVerbenaKettle',
         clockKey: 'tea.lemonVerbenaClock',
-        image: categoryFocusImage,
-        imageRatio: FOCUS_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/lemon-verbena.png'),
+        imageRatio: 616 / 1436,
       },
       {
         id: 'peppermint',
@@ -239,9 +239,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.peppermintSpoon',
         kettleKey: 'tea.peppermintKettle',
         clockKey: 'tea.peppermintClock',
-        image: categoryFocusImage,
-        imageRatio: FOCUS_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/peppermint.png'),
+        imageRatio: 786 / 1421,
       },
     ],
   },
@@ -262,9 +261,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.gingerSpoon',
         kettleKey: 'tea.gingerKettle',
         clockKey: 'tea.gingerClock',
-        image: categoryWarmthImage,
-        imageRatio: WARMTH_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/ginger.png'),
+        imageRatio: 802 / 1446,
       },
       {
         id: 'cinnamon',
@@ -273,9 +271,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.cinnamonSpoon',
         kettleKey: 'tea.cinnamonKettle',
         clockKey: 'tea.cinnamonClock',
-        image: categoryWarmthImage,
-        imageRatio: WARMTH_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/cinnamon.png'),
+        imageRatio: 793 / 1437,
       },
       {
         id: 'clove',
@@ -284,9 +281,8 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.cloveSpoon',
         kettleKey: 'tea.cloveKettle',
         clockKey: 'tea.cloveClock',
-        image: categoryWarmthImage,
-        imageRatio: WARMTH_RATIO,
-        isPlaceholderImage: true,
+        image: require('../assets/tea/clove.png'),
+        imageRatio: 648 / 1320,
       },
       {
         id: 'turmeric',
@@ -295,9 +291,12 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.turmericSpoon',
         kettleKey: 'tea.turmericKettle',
         clockKey: 'tea.turmericClock',
-        image: categoryWarmthImage,
-        imageRatio: WARMTH_RATIO,
-        isPlaceholderImage: true,
+        // Generated file was named "...Ginger Plant" but shows turmeric's own
+        // broader paddle-shaped leaves (not ginger's narrow grass-like
+        // blades) - confirmed visually against the original prompt brief,
+        // not trusted from the filename alone.
+        image: require('../assets/tea/turmeric.png'),
+        imageRatio: 756 / 1229,
       },
       {
         id: 'dandelionRoot',
@@ -306,9 +305,11 @@ export const TEA_CATEGORIES: Record<TeaCategoryId, TeaCategoryContent> = {
         spoonKey: 'tea.dandelionRootSpoon',
         kettleKey: 'tea.dandelionRootKettle',
         clockKey: 'tea.dandelionRootClock',
-        image: categoryWarmthImage,
-        imageRatio: WARMTH_RATIO,
-        isPlaceholderImage: true,
+        // Shows the plant in bloom, not the root itself (the brief asked for
+        // root-as-focus) - her explicit call to use it as-is anyway
+        // (2026-12-21).
+        image: require('../assets/tea/dandelion-root.png'),
+        imageRatio: 651 / 920,
       },
     ],
   },

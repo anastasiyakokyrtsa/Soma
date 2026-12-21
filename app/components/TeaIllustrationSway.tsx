@@ -2,8 +2,16 @@ import { useEffect } from 'react';
 import { Image, Platform } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing, type SharedValue } from 'react-native-reanimated';
 
-const IMAGE_W = 193;
+// 2026-12-21, her redo of all tea art in one consistent style/pass - new
+// bouquet (same artwork duplicated into assets/tea/intro.png for the
+// "Успокоение" category's own intro slide, per content/teaCategories.ts's
+// comment on why these two files share one source) trimmed to its own tight
+// bounding box at 690x1376 (ratio 0.5015) - a different crop than the old
+// 193x360 (0.536) file it replaces, so the display size is recomputed from
+// the new ratio rather than force-fit into the old box (same height as
+// before, width follows the new aspect).
 const IMAGE_H = 360;
+const IMAGE_W = Math.round(IMAGE_H * (690 / 1376));
 
 const TEA_ILLUSTRATION = require('../assets/illustrations/tea-ritual.png');
 
