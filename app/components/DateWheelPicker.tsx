@@ -57,11 +57,23 @@ function WheelColumn({
   align?: 'flex-start' | 'center' | 'flex-end';
 }) {
   const scrollY = useSharedValue(index * ROW_HEIGHT);
+  // Her catch (2026-12-21): the 3 columns could visually rest a few px off
+  // from each other's row line even though the committed index (fixed
+  // 2026-11-23, see the ref above) was already correct - each column is its
+  // own independent ScrollView, and `snapToInterval`'s native momentum-snap
+  // is the same "genuinely unreliable on web" mechanism already documented
+  // above, so a column can coast to a stop at an arbitrary sub-row pixel
+  // instead of an exact multiple of ROW_HEIGHT. Forcing an explicit
+  // `scrollTo` to the exact snapped offset once scrolling has settled fixes
+  // the position regardless of whatever imprecise spot the browser's own
+  // momentum physics left it at.
+  const scrollRef = useRef<any>(null);
 
   const commitFromOffset = useCallback(
     (offsetY: number) => {
       const i = Math.max(0, Math.min(data.length - 1, Math.round(offsetY / ROW_HEIGHT)));
       onIndexChange(i);
+      scrollRef.current?.scrollTo({ y: i * ROW_HEIGHT, animated: true });
     },
     [data.length, onIndexChange]
   );
@@ -107,6 +119,7 @@ function WheelColumn({
 
   return (
     <Animated.ScrollView
+      ref={scrollRef}
       style={{ width, height: WHEEL_HEIGHT }}
       showsVerticalScrollIndicator={false}
       snapToInterval={ROW_HEIGHT}
