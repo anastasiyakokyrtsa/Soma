@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { ProfileStepLayout } from './ProfileStepLayout';
 import { CalendarRangePicker, type CalendarDate } from '../../components/CalendarRangePicker';
-import { OptionRow } from '../../components/OptionRow';
 import { getOnboardingCycle, setOnboardingCycleRange, setOnboardingCycleNotApplicable } from '../../lib/onboardingProfile';
 import { useT } from '../../i18n/useT';
 
@@ -42,6 +41,15 @@ export function ProfileMenstrualCycleScreen({ navigation, route }: any) {
       // its breaks need a fresh on-device check, not an assumed carry-over.
       description={t('onboarding.cycleDescription')}
       buttonDisabled={!noCycle && (!rangeStart || !rangeEnd)}
+      secondaryOption={{
+        label: t('onboarding.noCycleOption'),
+        selected: noCycle,
+        onPress: () => {
+          setRangeStart(null);
+          setRangeEnd(null);
+          setNoCycle(true);
+        },
+      }}
       onPressNext={() => {
         if (noCycle) {
           setOnboardingCycleNotApplicable();
@@ -78,17 +86,6 @@ export function ProfileMenstrualCycleScreen({ navigation, route }: any) {
             setRangeEnd(end);
           }}
         />
-        <View style={styles.noCycleWrap}>
-          <OptionRow
-            label={t('onboarding.noCycleOption')}
-            selected={noCycle}
-            onPress={() => {
-              setRangeStart(null);
-              setRangeEnd(null);
-              setNoCycle(true);
-            }}
-          />
-        </View>
       </View>
     </ProfileStepLayout>
   );
@@ -103,11 +100,5 @@ const styles = StyleSheet.create({
   // than the other screens; 2026-08-17: "так же как на предыдущих экранах?").
   wrap: {
     marginTop: 14,
-  },
-  // 24 - same rhythm as the gap already used between this screen's own
-  // description and calendar elsewhere in the profile mini-flow, not a new
-  // number invented for this one row.
-  noCycleWrap: {
-    marginTop: 24,
   },
 });

@@ -28,6 +28,7 @@ export function ProfileStepLayout({
   children,
   buttonLabel,
   buttonDisabled = false,
+  secondaryOption,
   onPressNext,
   onPressBack,
   onPressSkip,
@@ -39,6 +40,14 @@ export function ProfileStepLayout({
   children: ReactNode;
   buttonLabel?: string;
   buttonDisabled?: boolean;
+  // 2026-12-21, her follow-up to the overlap fix above: ProfileMenstrualCycleScreen's
+  // "no regular cycle" answer moved out of the scrollable calendar area and
+  // down here, as a real second button equal in size to Continue (not a
+  // small secondary link - Brief 001's "equal visual weight" rule still
+  // applies, just satisfied a different way now: same height/radius as the
+  // primary button, filled vs outlined is the only visual difference, same
+  // family as OptionRow's own selected/unselected colors).
+  secondaryOption?: { label: string; selected: boolean; onPress: () => void };
   onPressNext: () => void;
   onPressBack: () => void;
   onPressSkip: () => void;
@@ -90,6 +99,21 @@ export function ProfileStepLayout({
       </ScrollView>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 32 }]}>
+        {secondaryOption ? (
+          <Pressable
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              secondaryOption.selected && styles.secondaryButtonSelected,
+              pressed && styles.secondaryButtonPressed,
+            ]}
+            onPress={secondaryOption.onPress}
+          >
+            <Text style={styles.secondaryButtonLabel} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {secondaryOption.label}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
           style={({ pressed }) => [styles.button, pressed && !buttonDisabled && styles.buttonPressed, buttonDisabled && styles.buttonDisabled]}
           disabled={buttonDisabled}
@@ -200,6 +224,39 @@ const styles = StyleSheet.create({
   },
   buttonLabelDisabled: {
     color: colors.textDisabled,
+  },
+  // Same height/radius as the primary button (her explicit "одинакового
+  // размера" ask) - outlined instead of filled is the only difference at
+  // rest, same unselected/selected colors OptionRow already uses elsewhere
+  // (components/OptionRow.tsx) so this reads as the same answer-toggle
+  // family, not a new one.
+  secondaryButton: {
+    height: 54,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bg0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  secondaryButtonSelected: {
+    borderColor: colors.borderVioletFlat,
+    backgroundColor: 'rgba(139,124,246,0.12)',
+  },
+  secondaryButtonPressed: {
+    transform: [{ scale: 0.97 }],
+  },
+  // 16, not the primary button's 20 - this label can run to 2 lines
+  // ("У меня сейчас нет регулярного цикла"/"I don't have a regular cycle
+  // right now") and needs to fit inside the same 54px height.
+  secondaryButtonLabel: {
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 16 * 1.15,
+    color: colors.textPrimary,
+    textAlign: 'center',
   },
   skipRow: {
     flexDirection: 'row',

@@ -53,7 +53,7 @@ export const onboarding = {
     dateOfBirthDescription: 'Дата рождения нужна, чтобы рассчитать индивидуальные биоритмы и ритмы восстановления',
 
     cycleTitle: 'Укажи даты последнего менструального цикла',
-    cycleDescription: 'Так мы сможем примерно\nпонять, на каком ты этапе\nцикла, и лучше отслеживать,\nкак меняются настроение и энергия',
+    cycleDescription: 'Поможет понять этап цикла и то, как меняются настроение и энергия',
     // Brief 001 / decisions.md 2026-11-21/22 #3 - равнозначный календарю
     // вариант ответа для беременности, менопаузы, гормональных препаратов,
     // нерегулярного цикла - без списка причин, одна нейтральная формулировка.
@@ -122,7 +122,7 @@ export const onboarding = {
     dateOfBirthDescription: 'Your date of birth is used to calculate your individual biorhythms and recovery cycles',
 
     cycleTitle: 'Enter the dates of your last menstrual cycle',
-    cycleDescription: "This helps us roughly understand\nwhat stage of your cycle\nyou're on, and better track\nhow your mood and energy change",
+    cycleDescription: "Helps us understand your cycle stage and how your mood and energy change",
     noCycleOption: "I don't have a regular cycle right now",
 
     moodTitle: 'How are you feeling today?',
