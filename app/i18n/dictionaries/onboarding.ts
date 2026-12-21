@@ -32,7 +32,7 @@ export const onboarding = {
     visualStyleDescription: 'Выбери оформление, которое вдохновляет тебя. Позже его можно будет изменить в настройках',
     applyStyle: 'Применить стиль',
 
-    personalizationTitleStep1: 'Настраиваем твое пространство',
+    personalizationTitleStep1: 'Настраиваем пространство',
     personalizationTitleStep2: 'Анализируем первые данные',
     personalizationTitleDone: 'Пространство готово!',
     personalizationStep1Title: 'Настраиваем пространство',
@@ -88,7 +88,11 @@ export const onboarding = {
     genderMale: 'Male',
 
     supportTitle: 'Where do you need the most support?',
-    supportDescription: 'You can choose several. We recommend starting with the 2–3 that feel most relevant',
+    // nbsp between the last two words (2026-12-21, her catch: "relevant" was
+    // left stranded alone on the last line) - same widow-prevention
+    // convention this app already uses for prepositions, extended here to
+    // keep the final two words glued onto one line together.
+    supportDescription: 'You can choose several. We recommend starting with the 2–3 that feel most\u00A0relevant',
 
     chooseApproachTitle: 'Choose your approach',
     chooseApproachDescription: 'This helps us tailor recommendations more precisely. You can always change your approach later in settings',

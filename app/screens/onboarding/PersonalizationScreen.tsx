@@ -292,7 +292,14 @@ const styles = StyleSheet.create({
   },
   top: {
     paddingHorizontal: spacing.screenPadding,
-    paddingBottom: 32,
+    // 32 -> 0, 2026-12-21: this is pure trailing space after the last step
+    // row, inside the scrollable content, with no visual role of its own -
+    // the biggest single piece of the 60px freed up to create a real gap
+    // above the Continue button (her explicit spec), without touching the
+    // illustration (kept at full size per her 2026-11-23 decision) or
+    // `steps.marginTop` (the illustration-to-steps gap, which she also
+    // wants left alone so the steps don't crowd the animation).
+    paddingBottom: 0,
   },
   title: {
     fontFamily: fontFamily.semiBold,
@@ -303,22 +310,34 @@ const styles = StyleSheet.create({
   },
   illustration: {
     alignSelf: 'center',
-    marginTop: 20,
+    // 20 -> 8, 2026-12-21: title-to-illustration gap, untouched by her
+    // 2026-11-23 "keep the animation full size" decision (that was about
+    // the illustration's own dimensions and the gap *after* it, not this
+    // one) - a small, safe contribution to the 60px freed up below.
+    marginTop: 8,
   },
   // 40 -> spacing.sp6 (24) (2026-08-09: "уменьшим... сколько у нас обычно
   // расстояние" - sp6/24 is this screen's own next-smaller token, and reads
   // consistent with the 20px gap already used right above between the
-  // title and the illustration, instead of doubling it).
+  // title and the illustration, instead of doubling it). Left at sp6
+  // 2026-12-21 - this is the illustration-to-steps gap she explicitly
+  // doesn't want shrunk ("не налазили на анимацию"); the 60px gap above the
+  // Continue button came from elsewhere (top.paddingBottom, this row gap,
+  // and stepRow's own padding) instead.
   steps: {
     marginTop: spacing.sp6,
-    gap: 12,
+    // 12 -> 4, 2026-12-21: between-row gap, not the animation-adjacent one.
+    gap: 4,
   },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
-    paddingVertical: 20,
+    // 20 -> 10, 2026-12-21: own internal chrome padding, not the gap to the
+    // illustration above or the Continue button below - the last piece of
+    // the 60px freed up, alongside top.paddingBottom and steps' row gap.
+    paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,
@@ -416,6 +435,14 @@ const styles = StyleSheet.create({
   },
   // No marginTop:'auto' needed anymore - `topScroll`'s flex:1 already
   // claims everything this doesn't need, so this just sits right after it.
+  // 2026-12-21 correction: a paddingTop here briefly seemed like the fix for
+  // a too-tight gap above the Continue button, but `bottom` isn't flexed -
+  // its own height is fixed content+padding, so topScroll's flex:1 box
+  // shrinks by exactly however much paddingTop grows here, and the two
+  // effects cancel out exactly (verified: adding it changed nothing
+  // visible). The real lever is the scrollable content's own height above
+  // it - see `top.paddingBottom`/`steps` below, where the actual 60px came
+  // from instead.
   bottom: {
     paddingHorizontal: spacing.screenPadding,
   },
