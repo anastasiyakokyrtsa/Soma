@@ -110,8 +110,17 @@ export function CircadianCard({
   onPressAddSleep: () => void;
 }) {
   const t = useT();
-  const scale = Math.min(width, CARD_W) / CARD_W;
-  const chartW = 280 * scale;
+  // 2026-12-21, her catch: `scale` used to saturate at 1 once `width`
+  // reached CARD_W (336) - a leftover from when this card's own CARD_W was
+  // the narrower horizontal-scroll card width it used to render at. Now
+  // that Home always passes the full content width (often wider than 336
+  // on a real phone - 16px side margins, not this card's own old 336 cap),
+  // capping `chartW` there left real empty gutter on both sides instead of
+  // the chart actually reaching those same 16px margins like every other
+  // block on the screen. Uncapped now - scale (and therefore the chart)
+  // grows with the real available width instead of maxing out early.
+  const scale = width / CARD_W;
+  const chartW = width;
   // Separate from `scale` above (card-width scaling, unrelated) - this is
   // the OS "larger text" multiplier SvgText can't read on its own, see
   // lib/fontScale.ts. Lower severity than the SvgText titles this same fix
