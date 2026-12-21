@@ -70,7 +70,16 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
   // Re-opening this screen to edit an already-answered date (from Profile)
   // should show that real value, not silently reset it back to the
   // placeholder default the very first run uses.
-  const [date, setDate] = useState<BirthDate>(getOnboardingBirthDate() ?? DEFAULT_BIRTH_DATE);
+  const storedBirthDate = getOnboardingBirthDate();
+  const [date, setDate] = useState<BirthDate>(storedBirthDate ?? DEFAULT_BIRTH_DATE);
+  // 2026-12-21, her explicit decision after we couldn't find one clean
+  // industry convention for a DOB picker's default: rather than guess at a
+  // "plausible" pre-filled date, don't let Continue be pressable until she's
+  // actually touched the picker - avoids silently submitting the neutral
+  // placeholder as if it were a real, deliberate answer. Starts `true` only
+  // when there's already a real stored answer (editing an existing profile
+  // from Profile/Home/Care isn't a fresh unconfirmed state).
+  const [hasInteracted, setHasInteracted] = useState(storedBirthDate !== null);
   const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
   const t = useT();
   // 'Biorhythms' added 2026-12-19 (plan-full-completion section I) - same
@@ -83,7 +92,15 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
 
   const onChange = (_event: DateTimePickerEvent, selected?: Date) => {
     if (Platform.OS === 'android') setAndroidPickerOpen(false);
-    if (selected) setDate(dateToValue(selected));
+    if (selected) {
+      setDate(dateToValue(selected));
+      setHasInteracted(true);
+    }
+  };
+
+  const onWheelChange = (updater: (prev: BirthDate) => BirthDate) => {
+    setDate(updater);
+    setHasInteracted(true);
   };
 
   const onPressNext = () => {
@@ -103,13 +120,14 @@ export function ProfileDateOfBirthScreen({ navigation, route }: any) {
       totalSteps={profileStepTotal()}
       title={t('onboarding.dateOfBirthTitle')}
       description={t('onboarding.dateOfBirthDescription')}
+      buttonDisabled={!hasInteracted}
       onPressNext={onPressNext}
       onPressBack={() => navigation.goBack()}
       onPressSkip={() => navigation.replace('Main')}
     >
       <View style={styles.pickerWrap}>
         {FORCE_IOS_WHEEL_PREVIEW ? (
-          <DateWheelPicker value={date} onChange={setDate} />
+          <DateWheelPicker value={date} onChange={onWheelChange} />
         ) : Platform.OS === 'ios' ? (
           <DateTimePicker
             value={valueToDate(date)}

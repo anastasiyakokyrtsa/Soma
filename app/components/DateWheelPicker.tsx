@@ -68,14 +68,32 @@ function WheelColumn({
   // the position regardless of whatever imprecise spot the browser's own
   // momentum physics left it at.
   const scrollRef = useRef<any>(null);
-
+  // 2026-12-21 (follow-up to the mount-scroll fix below): that fix's own
+  // imperative `scrollTo` fires a real `onScroll` event on web, which was
+  // silently flowing into `onIndexChange` below exactly like a genuine user
+  // scroll - defeating a separate, deliberate fix in
+  // ProfileDateOfBirthScreen.tsx (Continue stays disabled until she's
+  // actually touched the picker, her 2026-12-21 call after we couldn't find
+  // one clean industry default for this). A time-based "suppress commits
+  // for the first N ms" guard was tried first and dropped - on web, the
+  // mount scrollTo's own resulting scroll event isn't guaranteed to land
+  // (and clear the debounce) inside any fixed window, so it was still a
+  // race. This compares against `index` instead (timing-independent): if
+  // the settled row is the SAME one the column already started on, nothing
+  // actually changed, so there's nothing real to report upstream - true
+  // whether that settle came from the mount correction or from a genuine
+  // drag that happened to let go back on the start row.
   const commitFromOffset = useCallback(
     (offsetY: number) => {
       const i = Math.max(0, Math.min(data.length - 1, Math.round(offsetY / ROW_HEIGHT)));
-      onIndexChange(i);
+      // Always re-snap to the exact pixel position (the alignment fix still
+      // applies whether or not the index itself changed) - only the
+      // upstream notification is conditional.
       scrollRef.current?.scrollTo({ y: i * ROW_HEIGHT, animated: true });
+      if (i === index) return;
+      onIndexChange(i);
     },
-    [data.length, onIndexChange]
+    [data.length, index, onIndexChange]
   );
 
   // Her catch (2026-11-23): picking a different birth date never changed
@@ -133,7 +151,9 @@ function WheelColumn({
     scrollRef.current?.scrollTo({ y: index * ROW_HEIGHT, animated: false });
     // Mount-only: this sets the one-time initial position, not a reaction
     // to every `index` change (user-driven changes already re-snap via
-    // commitFromOffset above).
+    // commitFromOffset above). Any resulting onScroll's own commit is a
+    // no-op anyway (commitFromOffset's `i === index` check above), since
+    // this always targets the column's own already-current index.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

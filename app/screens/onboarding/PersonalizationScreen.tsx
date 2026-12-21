@@ -338,10 +338,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
-    // 20 -> 8, 2026-12-21: own internal chrome padding, not the gap to the
-    // illustration above or the Continue button below - compensates for
-    // restoring `steps.gap` to 12 so the 60px freed up stays the same.
-    paddingVertical: 8,
+    // 20 -> 12, 2026-12-21 (follow-up): her explicit ask for more breathing
+    // room between the row text and its own border - the gap above the
+    // Continue button shrinks a bit as a result (no longer exactly the
+    // earlier 60px), which she's OK with in exchange for this.
+    paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,

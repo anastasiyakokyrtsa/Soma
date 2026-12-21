@@ -9,9 +9,16 @@ export type BirthDate = { day: number; month: number; year: number };
 // looks like anyone's real birthday and neither silently drifts out of sync
 // with the other or with "a plausible age" as real time passes.
 const DEFAULT_BIRTH_YEAR_OFFSET = 28;
+// day 15 / month 5 (June), not day 1 / January - her catch, 2026-12-21: at
+// Jan 1, the day and month wheel columns sit at the very first row of their
+// own list, so there's nothing above them to show (empty space) while the
+// year column, mid-range, shows neighbors above and below - correct per
+// each list's own boundaries, but a jarring asymmetry for a one-time
+// "neutral" default to land on specifically. Mid-month/mid-year keeps it
+// just as neutral while landing all 3 columns on an ordinary middle row.
 export const DEFAULT_BIRTH_DATE: BirthDate = {
-  day: 1,
-  month: 0,
+  day: 15,
+  month: 5,
   year: new Date().getFullYear() - DEFAULT_BIRTH_YEAR_OFFSET,
 };
 export type BiorhythmValues = { physical: number; emotional: number; intellect: number };
