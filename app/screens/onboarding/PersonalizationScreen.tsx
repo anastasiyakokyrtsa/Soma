@@ -326,18 +326,22 @@ const styles = StyleSheet.create({
   // and stepRow's own padding) instead.
   steps: {
     marginTop: spacing.sp6,
-    // 12 -> 4, 2026-12-21: between-row gap, not the animation-adjacent one.
-    gap: 4,
+    // Back to its original 12 (2026-12-21: she caught the between-row gap
+    // itself had shrunk too, which wasn't the ask - only the gap to the
+    // Continue button was supposed to change). The 8px this gives back
+    // comes out of stepRow's own paddingVertical below instead, keeping
+    // the total 60px freed up unchanged.
+    gap: 12,
   },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
-    // 20 -> 10, 2026-12-21: own internal chrome padding, not the gap to the
-    // illustration above or the Continue button below - the last piece of
-    // the 60px freed up, alongside top.paddingBottom and steps' row gap.
-    paddingVertical: 10,
+    // 20 -> 8, 2026-12-21: own internal chrome padding, not the gap to the
+    // illustration above or the Continue button below - compensates for
+    // restoring `steps.gap` to 12 so the 60px freed up stays the same.
+    paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,
