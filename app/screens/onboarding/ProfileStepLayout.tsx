@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
 import { colors, glow, fontFamily, spacing } from '../../theme';
@@ -52,7 +52,24 @@ export function ProfileStepLayout({
       style={styles.container}
       entering={FadeIn.duration(550).easing(Easing.inOut(Easing.cubic))}
     >
-      <View style={[styles.top, { paddingTop: insets.top + 40 }]}>
+      {/* 2026-12-21, her catch: a 6-week-month calendar + a full-weight
+          "no regular cycle" OptionRow (ProfileMenstrualCycleScreen) could
+          need more height than this flex box actually has, with nothing to
+          scroll - the content just painted past its own box, straight into
+          the Continue button below. Same bug class PersonalizationScreen
+          hit (content taller than its flex-allocated space) and fixed the
+          same way: `top` becomes the ScrollView itself (natural-height
+          content inside, not flex-stretched), `bottom` stays a fixed
+          sibling outside it so the CTA is never scrolled out of reach.
+          Confirmed safe for all 4 screens sharing this wrapper - none of
+          them relied on `content`'s old flex:1 height for their own layout
+          (each already positions its picker with a plain top-aligned
+          marginTop, not vertical centering). */}
+      <ScrollView
+        style={styles.top}
+        contentContainerStyle={[styles.topContent, { paddingTop: insets.top + 40 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <Pressable style={styles.backButton} onPress={onPressBack} hitSlop={8}>
             <BackIcon />
@@ -70,7 +87,7 @@ export function ProfileStepLayout({
         </View>
 
         <View style={styles.content}>{children}</View>
-      </View>
+      </ScrollView>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 32 }]}>
         <Pressable
@@ -99,7 +116,13 @@ const styles = StyleSheet.create({
   },
   top: {
     flex: 1,
+  },
+  topContent: {
     paddingHorizontal: spacing.screenPadding,
+    // Breathing room for whatever's at the very end of `content` on the
+    // (now real, if rare) occasions this actually scrolls - with nothing to
+    // scroll, this is just empty space the flex box already had anyway.
+    paddingBottom: 24,
   },
   header: {
     flexDirection: 'row',
@@ -141,9 +164,10 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.75)',
   },
   // 16px, matching OnboardingStepLayout.tsx's header->content gap (already
-  // tuned down from 24 there for the same "too tall" reason).
+  // tuned down from 24 there for the same "too tall" reason). No longer
+  // flex:1 (see the ScrollView comment above) - natural height, same as
+  // every screen using this wrapper already assumed in its own layout.
   content: {
-    flex: 1,
     marginTop: 16,
   },
   bottom: {
