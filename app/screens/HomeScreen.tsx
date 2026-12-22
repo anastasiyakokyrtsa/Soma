@@ -242,14 +242,19 @@ export function HomeScreen({ navigation }: any) {
   // that priority order) - see lib/focusRecommendations.ts for the actual
   // condition checks, not duplicated here.
   const focusCards = pickFocusCards({ birthDate, today });
-  // Same signal set/priority as the row above, just folded into 4 broader
-  // buckets instead of 8 - one quote per bucket (lib/dailyQuote.ts), her
-  // catch (2026-12-22) that the quote never actually changed with state.
+  // Same signal set/priority as the row above (lib/dailyQuote.ts mirrors
+  // focusRecommendations.ts's own P1-P8 split 1:1 now, not folded into fewer
+  // buckets) - her catch (2026-12-22) that 4 buckets under-used the same
+  // signals "Фокус дня" already splits into 7.
   const quoteBucket = pickDailyQuoteBucket({ birthDate, today });
   const QUOTE_KEY_SUFFIX: Record<typeof quoteBucket, string> = {
-    lowMood: 'LowMood',
-    lowEnergy: 'LowEnergy',
-    lowClarity: 'LowClarity',
+    mood: 'Mood',
+    cycle: 'Cycle',
+    sleep: 'Sleep',
+    physical: 'Physical',
+    emotional: 'Mood', // shares P1's quote, same reasoning P1/P5 share a practice
+    intellect: 'Intellect',
+    composite: 'Composite',
     default: 'Default',
   };
   const quoteTextKey = `home.quote${QUOTE_KEY_SUFFIX[quoteBucket]}Text`;

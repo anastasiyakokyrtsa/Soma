@@ -74,18 +74,25 @@ export const home = {
     focus3Title: 'Пространство',
     focus3Text: 'Выбросьте лишнее из дома и цифрового пространства: старые вещи, ненужные файлы, лишние подписки. Избавление от старого возвращает контроль, добавляет лёгкости и ясность.',
 
-    // 4 state-linked quotes (lib/dailyQuote.ts), replacing the old single
-    // static quote - which turned out to be a well-known modern
-    // misattribution (no real Confucius source), the exact failure this
-    // set was built to avoid. RU wording below is this session's own
-    // translation/rendering of each real source, not a quote of an
-    // existing published Russian edition - see dailyQuote.ts for sourcing.
-    quoteLowMoodText: 'Забота о себе — это не потворство себе,\nа самосохранение',
-    quoteLowMoodAuthor: 'Одри Лорд',
-    quoteLowEnergyText: 'Мы чаще страдаем в воображении,\nчем в реальности',
-    quoteLowEnergyAuthor: 'Сенека',
-    quoteLowClarityText: 'Знать других — мудрость.\nЗнать себя — просветление',
-    quoteLowClarityAuthor: 'Лао-цзы, «Дао дэ цзин»',
+    // 7 state-linked quotes (lib/dailyQuote.ts, one per focusRecommendations
+    // P1-P7 signal, see that file for the exact condition each maps to),
+    // replacing the old single static quote - which turned out to be a
+    // well-known modern misattribution (no real Confucius source). RU
+    // wording below is this session's own translation/rendering of each
+    // real source, not a quote of an existing published Russian edition -
+    // see dailyQuote.ts for exactly what was/wasn't verifiable.
+    quoteMoodText: 'Забота о себе — это не потворство себе,\nа самосохранение',
+    quoteMoodAuthor: 'Одри Лорд',
+    quoteCycleText: 'У меня есть досуг, Луцилий, досуг,\nи где бы я ни был, я принадлежу себе',
+    quoteCycleAuthor: 'Сенека',
+    quotePhysicalText: 'У меня есть досуг, Луцилий, досуг,\nи где бы я ни был, я принадлежу себе',
+    quotePhysicalAuthor: 'Сенека',
+    quoteSleepText: 'Спокойствие духа — это просто порядок,\nкоторый в нём наведён',
+    quoteSleepAuthor: 'Марк Аврелий',
+    quoteIntellectText: 'Знать других — мудрость.\nЗнать себя — просветление',
+    quoteIntellectAuthor: 'Лао-цзы, «Дао дэ цзин»',
+    quoteCompositeText: 'Мы чаще страдаем в воображении,\nчем в реальности',
+    quoteCompositeAuthor: 'Сенека',
     quoteDefaultText: 'Хватит спорить о том, каким должен быть\nхороший человек. Будь им',
     quoteDefaultAuthor: 'Марк Аврелий',
     quoteLabel: 'Мысль дня',
@@ -145,12 +152,18 @@ export const home = {
     focus3Title: 'Space',
     focus3Text: "Clear out what you don't need, at home and online: old stuff, files you don't use, subscriptions you forgot about. Letting go of clutter brings back a sense of control, along with more lightness and clarity.",
 
-    quoteLowMoodText: 'Caring for myself is not self-indulgence,\nit is self-preservation',
-    quoteLowMoodAuthor: 'Audre Lorde',
-    quoteLowEnergyText: 'We suffer more often in imagination\nthan in reality',
-    quoteLowEnergyAuthor: 'Seneca',
-    quoteLowClarityText: 'Knowing others is wisdom.\nKnowing yourself is enlightenment',
-    quoteLowClarityAuthor: 'Lao Tzu, "Tao Te Ching"',
+    quoteMoodText: 'Caring for myself is not self-indulgence,\nit is self-preservation',
+    quoteMoodAuthor: 'Audre Lorde',
+    quoteCycleText: 'I have leisure, Lucilius, I have leisure,\nand wherever I am, there I belong to myself',
+    quoteCycleAuthor: 'Seneca',
+    quotePhysicalText: 'I have leisure, Lucilius, I have leisure,\nand wherever I am, there I belong to myself',
+    quotePhysicalAuthor: 'Seneca',
+    quoteSleepText: 'Tranquility is nothing else than\nthe good ordering of the mind',
+    quoteSleepAuthor: 'Marcus Aurelius',
+    quoteIntellectText: 'Knowing others is wisdom.\nKnowing yourself is enlightenment',
+    quoteIntellectAuthor: 'Lao Tzu, "Tao Te Ching"',
+    quoteCompositeText: 'We suffer more often in imagination\nthan in reality',
+    quoteCompositeAuthor: 'Seneca',
     quoteDefaultText: 'Waste no more time arguing what a good\nperson should be. Be one',
     quoteDefaultAuthor: 'Marcus Aurelius',
     quoteLabel: 'Thought of the day',
