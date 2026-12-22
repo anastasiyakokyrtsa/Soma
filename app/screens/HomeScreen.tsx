@@ -18,6 +18,7 @@ import { BIORHYTHM_INFO_TITLE, BIORHYTHM_INFO_PARAGRAPHS } from '../content/bior
 import { pickDayParagraphTemplate } from '../content/biorhythmInsight';
 import { useT } from '../i18n/useT';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatJournalQuoteSeed } from '../lib/journalPrompts';
 import { dayParagraphs } from '../i18n/dictionaries/home';
 import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
@@ -370,6 +371,11 @@ export function HomeScreen({ navigation }: any) {
             width={chartWidth}
             quote={t('home.quoteText')}
             author={t('home.quoteAuthor')}
+            onRespond={() =>
+              navigation.navigate('JournalEntryEditor', {
+                seedText: formatJournalQuoteSeed(t('home.quoteText'), t('home.quoteAuthor'), language),
+              })
+            }
           />
         </View>
         </View>

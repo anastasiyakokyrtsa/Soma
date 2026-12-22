@@ -76,6 +76,8 @@ export const home = {
 
     quoteText: 'Важно не то, как ты идёшь, а то, что ты\nне останавливаешься',
     quoteAuthor: 'Конфуций',
+    quoteLabel: 'Мысль дня',
+    quoteRespondCta: 'Откликается?',
   },
   en: {
     greeting: 'Good morning, {name}',
@@ -133,6 +135,8 @@ export const home = {
 
     quoteText: 'It does not matter how slowly you go\nas long as you do not stop.',
     quoteAuthor: 'Confucius',
+    quoteLabel: 'Thought of the day',
+    quoteRespondCta: 'Does this resonate?',
   },
 };
 

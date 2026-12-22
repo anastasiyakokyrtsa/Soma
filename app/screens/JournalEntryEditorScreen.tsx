@@ -34,7 +34,13 @@ export function JournalEntryEditorScreen({ navigation, route }: any) {
   const existing = id ? getJournalEntry(id) : undefined;
   const isEditMode = !!id;
 
-  const [text, setText] = useState(existing?.text ?? '');
+  // Home's "Откликается?" link under the daily quote (owner-approved
+  // 2026-12-22) - only applies to a fresh entry, never an edit (editing an
+  // existing entry always restores its own real saved text, a seed param
+  // would never apply there anyway since `id` would be set).
+  const seedText: string | undefined = !isEditMode ? route?.params?.seedText : undefined;
+
+  const [text, setText] = useState(existing?.text ?? seedText ?? '');
   const originalTextRef = useRef(existing?.text ?? '');
 
   // Photo attachment (owner-approved 2026-12-19). `photoUri` is this

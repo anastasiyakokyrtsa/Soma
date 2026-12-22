@@ -51,18 +51,40 @@ export type FocusCardContent = {
   textKey: string;
 };
 
-const P1: FocusCardContent = { icon: 'meditationFigure', titleKey: 'focusRecommendations.p1Title', textKey: 'focusRecommendations.p1Text' };
+// Icon choices audited 2026-12-22 against the real kit inventory (not
+// guessed from names) - see memory/project_focus_icons.md for the full
+// reasoning. P1: 'trust' (a real kit asset, UI Kit/assets/icons-clean/
+// trust.svg, just never wired to a GradientIconName before) reads as
+// self-kindness/support, where meditationFigure didn't. P3: 'breath' (her
+// own Figma export, 2026-12-22) - the card recommends a breathing practice
+// ("Двойной вдох"), not sleep itself; the old `sleep` bed icon read as the
+// cause, not the action, and would have duplicated `trust` if that had been
+// used here instead (P1/P5 already share `trust` for the same practice -
+// P3 can appear alongside either of them on the same day, so it needs its
+// own icon, not a third card wearing the same glyph). P4: 'yoga' (her own
+// Figma export, 2026-12-22, a tree-pose/balance figure) - her direct
+// request, replacing the earlier 'battery' pick. P6: 'brain' is the literal
+// intellect match and also removes an accidental duplicate with P8's own
+// 'idea' default card.
+const P1: FocusCardContent = { icon: 'trust', titleKey: 'focusRecommendations.p1Title', textKey: 'focusRecommendations.p1Text' };
 const P2: FocusCardContent = { icon: 'kettle', titleKey: 'focusRecommendations.p2Title', textKey: 'focusRecommendations.p2Text' };
-const P3: FocusCardContent = { icon: 'sleep', titleKey: 'focusRecommendations.p3Title', textKey: 'focusRecommendations.p3Text' };
-const P4: FocusCardContent = { icon: 'pulse', titleKey: 'focusRecommendations.p4Title', textKey: 'focusRecommendations.p4Text' };
-const P5: FocusCardContent = { icon: 'meditationFigure', titleKey: 'focusRecommendations.p5Title', textKey: 'focusRecommendations.p5Text' };
-const P6: FocusCardContent = { icon: 'idea', titleKey: 'focusRecommendations.p6Title', textKey: 'focusRecommendations.p6Text' };
+const P3: FocusCardContent = { icon: 'breath', titleKey: 'focusRecommendations.p3Title', textKey: 'focusRecommendations.p3Text' };
+const P4: FocusCardContent = { icon: 'yoga', titleKey: 'focusRecommendations.p4Title', textKey: 'focusRecommendations.p4Text' };
+// P5 recommends the exact same practice as P1 ("Доброта к себе", 6 минут) -
+// 2026-12-22 audit caught that it had been left on the old P1 icon
+// (meditationFigure) after P1 itself moved to 'trust', so the one card
+// that's genuinely the same action as another no longer matched it.
+const P5: FocusCardContent = { icon: 'trust', titleKey: 'focusRecommendations.p5Title', textKey: 'focusRecommendations.p5Text' };
+const P6: FocusCardContent = { icon: 'brain', titleKey: 'focusRecommendations.p6Title', textKey: 'focusRecommendations.p6Text' };
 const P7: FocusCardContent = { icon: 'breathingCircle', titleKey: 'focusRecommendations.p7Title', textKey: 'focusRecommendations.p7Text' };
 // P8 - the pre-existing default 3 cards (home.ts's own focus1/2/3), not
 // touched or re-worded here, per the registry's own explicit note.
 const P8: FocusCardContent[] = [
   { icon: 'lotus', titleKey: 'home.focus1Title', textKey: 'home.focus1Text' },
-  { icon: 'idea', titleKey: 'home.focus2Title', textKey: 'home.focus2Text' },
+  // 'toDo' (her own Figma export, 2026-12-22) replaces 'idea' here - a
+  // lightbulb read as "have an idea", not "quiet analytical work", and
+  // duplicated P6's own lightbulb-shaped glyph.
+  { icon: 'toDo', titleKey: 'home.focus2Title', textKey: 'home.focus2Text' },
   { icon: 'broom', titleKey: 'home.focus3Title', textKey: 'home.focus3Text' },
 ];
 

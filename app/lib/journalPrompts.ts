@@ -73,3 +73,23 @@ export function getJournalPlaceholderText(placeholder: JournalPlaceholder, langu
   const pool = placeholder.kind === 'prompt' ? JOURNAL_PROMPTS[language] : JOURNAL_NEUTRAL_PLACEHOLDERS[language];
   return pool[placeholder.index] ?? pool[0];
 }
+
+// Home's "Откликается?" link under the daily quote (owner-approved
+// 2026-12-22) lands here with the quote pre-filled as plain text in the
+// editor's one TextInput - not a new structured field (JournalEntry stays
+// `{ text: string, ... }`, no "sourceQuote" concept), per the same "single
+// free-text input, nothing else to fill in" rule JournalEntryEditorScreen.tsx
+// already documents. Consulted with Codex (gpt-5.4) on the exact formatting
+// convention before building this: plain text, locale-correct quotation
+// marks (« » for Russian, not the „ “ Codex's own first pass suggested -
+// that pairing is German convention, wrong for this app's RU copy), an
+// em-dash attribution line, one blank line, then wherever she types next -
+// saved as an ordinary part of entry.text, indistinguishable from anything
+// she'd typed or pasted herself. Deliberately NOT re-parsed/re-styled on the
+// view screen afterward (same consult) - a fixed-pattern parser would break
+// the moment she edits or deletes part of the quote block, for a payoff
+// that's already there anyway (the quote reads fine as plain text).
+export function formatJournalQuoteSeed(quoteText: string, quoteAuthor: string, language: Language): string {
+  const [open, close] = language === 'ru' ? ['«', '»'] : ['“', '”'];
+  return `${open}${quoteText}${close}\n— ${quoteAuthor}\n\n`;
+}
