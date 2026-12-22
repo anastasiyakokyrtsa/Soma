@@ -23,6 +23,7 @@ import { dayParagraphs } from '../i18n/dictionaries/home';
 import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
+import { pickDailyQuoteBucket } from '../lib/dailyQuote';
 import { getFontScale } from '../lib/fontScale';
 import { getGreetingKey } from '../lib/greeting';
 
@@ -241,6 +242,18 @@ export function HomeScreen({ navigation }: any) {
   // that priority order) - see lib/focusRecommendations.ts for the actual
   // condition checks, not duplicated here.
   const focusCards = pickFocusCards({ birthDate, today });
+  // Same signal set/priority as the row above, just folded into 4 broader
+  // buckets instead of 8 - one quote per bucket (lib/dailyQuote.ts), her
+  // catch (2026-12-22) that the quote never actually changed with state.
+  const quoteBucket = pickDailyQuoteBucket({ birthDate, today });
+  const QUOTE_KEY_SUFFIX: Record<typeof quoteBucket, string> = {
+    lowMood: 'LowMood',
+    lowEnergy: 'LowEnergy',
+    lowClarity: 'LowClarity',
+    default: 'Default',
+  };
+  const quoteTextKey = `home.quote${QUOTE_KEY_SUFFIX[quoteBucket]}Text`;
+  const quoteAuthorKey = `home.quote${QUOTE_KEY_SUFFIX[quoteBucket]}Author`;
   // Real bar height + insets.bottom + a 60px clearance above it - was a flat
   // 160 (2026-08-26, matching Care's own flat number), but a flat value
   // can't track BottomBar's own height, which *grows* by insets.bottom
@@ -369,11 +382,11 @@ export function HomeScreen({ navigation }: any) {
               (2026-08-20). */}
           <QuoteCard
             width={chartWidth}
-            quote={t('home.quoteText')}
-            author={t('home.quoteAuthor')}
+            quote={t(quoteTextKey)}
+            author={t(quoteAuthorKey)}
             onRespond={() =>
               navigation.navigate('JournalEntryEditor', {
-                seedText: formatJournalQuoteSeed(t('home.quoteText'), t('home.quoteAuthor'), language),
+                seedText: formatJournalQuoteSeed(t(quoteTextKey), t(quoteAuthorKey), language),
               })
             }
           />

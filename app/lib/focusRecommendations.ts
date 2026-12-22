@@ -22,13 +22,16 @@ import type { GradientIconName } from '../components/icons/GradientIcon';
 // Mirrors lib/energy.ts's own private helpers exactly (same LOOP_MIN/
 // wraparound math) - duplicated rather than imported since energy.ts
 // doesn't export them, and the registry's threshold is on raw sleep
-// minutes, not the 0-100 sleepScore energy.ts derives from them.
-const LOOP_MIN = 720;
-function sleepDurationMinutes(sleep: SleepSchedule): number {
+// minutes, not the 0-100 sleepScore energy.ts derives from them. Exported
+// (2026-12-22) so lib/dailyQuote.ts can read the exact same signals/
+// thresholds for its own, simpler state-bucket selection, rather than
+// keeping a third copy of this math.
+export const LOOP_MIN = 720;
+export function sleepDurationMinutes(sleep: SleepSchedule): number {
   return ((sleep.waketimeMin - sleep.bedtimeMin + LOOP_MIN) % LOOP_MIN) || LOOP_MIN;
 }
 
-function cycleScore(cycle: CycleRange, today: Date): number {
+export function cycleScore(cycle: CycleRange, today: Date): number {
   const dayNumberUTC = (d: { year: number; month: number; day: number }) => Math.floor(Date.UTC(d.year, d.month, d.day) / 86400000);
   const startDay = dayNumberUTC(cycle.start);
   const todayDay = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
@@ -39,11 +42,11 @@ function cycleScore(cycle: CycleRange, today: Date): number {
 // Registry's own thresholds ("Пороги" section) - her own future tuning
 // point if these read too sensitive/insensitive on real data, not a code
 // change elsewhere.
-const MOOD_LOW_MAX_INDEX = 1; // 0 (veryBad) or 1 (bad)
-const SHORT_SLEEP_MAX_MIN = 420; // < 7h
-const CYCLE_LOW_MAX = 35;
-const BIORHYTHM_LOW_MAX = 35;
-const COMPOSITE_LOW_MAX = 40;
+export const MOOD_LOW_MAX_INDEX = 1; // 0 (veryBad) or 1 (bad)
+export const SHORT_SLEEP_MAX_MIN = 420; // < 7h
+export const CYCLE_LOW_MAX = 35;
+export const BIORHYTHM_LOW_MAX = 35;
+export const COMPOSITE_LOW_MAX = 40;
 
 export type FocusCardContent = {
   icon: GradientIconName;

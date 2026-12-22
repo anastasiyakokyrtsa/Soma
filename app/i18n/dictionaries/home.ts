@@ -74,8 +74,20 @@ export const home = {
     focus3Title: 'Пространство',
     focus3Text: 'Выбросьте лишнее из дома и цифрового пространства: старые вещи, ненужные файлы, лишние подписки. Избавление от старого возвращает контроль, добавляет лёгкости и ясность.',
 
-    quoteText: 'Важно не то, как ты идёшь, а то, что ты\nне останавливаешься',
-    quoteAuthor: 'Конфуций',
+    // 4 state-linked quotes (lib/dailyQuote.ts), replacing the old single
+    // static quote - which turned out to be a well-known modern
+    // misattribution (no real Confucius source), the exact failure this
+    // set was built to avoid. RU wording below is this session's own
+    // translation/rendering of each real source, not a quote of an
+    // existing published Russian edition - see dailyQuote.ts for sourcing.
+    quoteLowMoodText: 'Забота о себе — это не потворство себе,\nа самосохранение',
+    quoteLowMoodAuthor: 'Одри Лорд',
+    quoteLowEnergyText: 'Мы чаще страдаем в воображении,\nчем в реальности',
+    quoteLowEnergyAuthor: 'Сенека',
+    quoteLowClarityText: 'Знать других — мудрость.\nЗнать себя — просветление',
+    quoteLowClarityAuthor: 'Лао-цзы, «Дао дэ цзин»',
+    quoteDefaultText: 'Хватит спорить о том, каким должен быть\nхороший человек. Будь им',
+    quoteDefaultAuthor: 'Марк Аврелий',
     quoteLabel: 'Мысль дня',
     quoteRespondCta: 'Откликается?',
   },
@@ -133,8 +145,14 @@ export const home = {
     focus3Title: 'Space',
     focus3Text: "Clear out what you don't need, at home and online: old stuff, files you don't use, subscriptions you forgot about. Letting go of clutter brings back a sense of control, along with more lightness and clarity.",
 
-    quoteText: 'It does not matter how slowly you go\nas long as you do not stop.',
-    quoteAuthor: 'Confucius',
+    quoteLowMoodText: 'Caring for myself is not self-indulgence,\nit is self-preservation',
+    quoteLowMoodAuthor: 'Audre Lorde',
+    quoteLowEnergyText: 'We suffer more often in imagination\nthan in reality',
+    quoteLowEnergyAuthor: 'Seneca',
+    quoteLowClarityText: 'Knowing others is wisdom.\nKnowing yourself is enlightenment',
+    quoteLowClarityAuthor: 'Lao Tzu, "Tao Te Ching"',
+    quoteDefaultText: 'Waste no more time arguing what a good\nperson should be. Be one',
+    quoteDefaultAuthor: 'Marcus Aurelius',
     quoteLabel: 'Thought of the day',
     quoteRespondCta: 'Does this resonate?',
   },
