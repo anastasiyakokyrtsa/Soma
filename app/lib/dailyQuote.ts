@@ -13,24 +13,36 @@
 // matter how slowly you go...", credited to Confucius) turned out to be a
 // well-documented modern misattribution with no traceable source in the
 // Analects, which is exactly the failure mode this file is trying to avoid
-// repeating. A wider research pass for *more* quotes per bucket (her
-// 2026-12-22 "больше выбор" ask) hit mostly dead ends this round - most
+// repeating. Being real isn't the only bar, though - her follow-up catch
+// (2026-12-22) on the original Seneca Letter 62 pick ("I have leisure,
+// Lucilius, I have leisure, and wherever I am, there I belong to myself")
+// was that it's genuinely confusing read on its own, without the rest of
+// the letter's context - replaced with Ovid's field/rest metaphor below,
+// which stands on its own. A wider research pass for *more* quotes per
+// bucket (her "больше выбор" ask) hit mostly dead ends this round - most
 // "famous quotes" circulating online can't be pinned to an exact wording in
 // a real primary source once actually checked; logged here so a future pass
 // doesn't have to rediscover which ones already failed verification:
 // Jim Rohn's "only place you have to live" (no primary source found beyond
 // secondary attribution), Matthew Walker's "Why We Sleep" (no book-verified
 // line), Kristin Neff's "Self-Compassion" (no book-verified line), Epictetus
-// on focus/clarity (no verified Discourses passage on this theme found).
+// on focus/clarity (no verified Discourses passage on this theme found),
+// Thich Nhat Hanh's/Arianna Huffington's "rest is not a luxury" (the real
+// source turned out to be Tricia Hersey's "Rest Is Resistance", not either
+// of them).
 // Sources that DID verify cleanly, checked 2026-12-22:
 // - Audre Lorde, "A Burst of Light" (Firebrand Books, 1988), epilogue -
 //   wording of the English original varies slightly across reprints
 //   ("is self-preservation" vs "is an act of self-preservation"); RU below
 //   is this session's own translation of the core line, not a quotation of
 //   an existing published Russian edition.
+// - Ovid, "Ars Amatoria" II.351 ("Da requiem; requietus ager bene credita
+//   reddit") - English wording ("Take rest; a field that has rested gives a
+//   bountiful crop") per Hoyt's New Cyclopedia of Practical Quotations
+//   (1922), a named historical reference work, not an anonymous aggregator.
 // - Seneca, "Epistulae Morales ad Lucilium", Letter XIII ("On Groundless
-//   Fears") and Letter LXII ("I have leisure... I belong to myself") - both
-//   per Gummere's (public-domain) translation. Same RU-rendering caveat.
+//   Fears") - per Gummere's (public-domain) translation. Same RU-rendering
+//   caveat as Lorde above.
 // - Lao Tzu, "Tao Te Ching", chapter 33 - the "knowing others .../knowing
 //   yourself..." couplet is genuine and this old, but modern published
 //   translations (Mitchell's especially) are copyrighted and their exact
