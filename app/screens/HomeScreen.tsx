@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Platform, useWindowDimensions, type TextLayoutEvent } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Text as SvgText, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
-import { colors, fontFamily, gradients } from '../theme';
+import { colors, fontFamily } from '../theme';
 import { BiorhythmChart } from '../components/BiorhythmChart';
 import { CircadianCard } from '../components/CircadianCard';
 import { FocusCard } from '../components/FocusCard';
 import { QuoteCard } from '../components/QuoteCard';
+import { GradientHeading } from '../components/GradientHeading';
 import { ProfileIcon } from '../components/icons/ProfileIcon';
 import { InfoIcon } from '../components/icons/InfoIcon';
 import { StarsBackground } from '../components/StarsBackground';
@@ -24,7 +24,6 @@ import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscrib
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
 import { pickDailyQuoteBucket, pickDailyQuoteVariant, QUOTE_KEY_SUFFIX } from '../lib/dailyQuote';
-import { getFontScale } from '../lib/fontScale';
 import { getGreetingKey } from '../lib/greeting';
 
 // WF "Home v2" (Figma node 579:510) - 1:1 from get_design_context + the kit's
@@ -117,89 +116,16 @@ const GAP = {
 // these 9 as a pattern library (rather than writing new copy per possible
 // reading) satisfies this brief's success criterion without over-building.
 
-// "Доброе утро, {имя}" needs real dynamic line-wrapping (the name's length
-// varies) with a gradient fill - unlike the fixed 2-line headings elsewhere,
-// which use a hardcoded 2-line SvgText split. RN has no gradient-fill Text,
-// so this measures the real wrapped lines with an invisible plain Text first
-// (onTextLayout gives each line's real text + position), then renders each
-// line through SvgText with the gradient - same "measure for real, don't
-// guess" principle as MoodScale's label-width twins.
 // 28 - two rounds of "уменьшим шрифт" (2026-08-19): Figma's literal 36, then
-// 34, now 28.
+// 34, now 28. The inline GreetingHeading that used to live here was its own
+// un-migrated duplicate of components/GradientHeading.tsx's shared recipe
+// (that file's own comment already said it was "generalized from
+// HomeScreen's own GreetingHeading" back on 2026-12-19, for Care/Analytics/
+// Personalization - Home's own call site just never got switched over to
+// it). Fixed 2026-12-23 while reusing the same gradient-text technique for
+// Profile's new name heading - Home now calls the real shared component
+// too, not a second copy of the same logic.
 const GREETING_FONT_SIZE = 28;
-
-function GreetingHeading({ text }: { text: string }) {
-  const [lines, setLines] = useState<{ text: string; y: number }[] | null>(null);
-  // react-native-svg's Text can't read the OS "larger text" setting at all
-  // (see lib/fontScale.ts) - scaled by hand here, and `allowFontScaling`
-  // turned off on the invisible measuring Text below so its own layout
-  // exactly matches what this multiplier draws, rather than relying on RN's
-  // own (separate, native-only) auto-scaling to happen to land on the same
-  // number (audit finding, 2026-12-19).
-  const fontScale = getFontScale();
-  const scaledFontSize = GREETING_FONT_SIZE * fontScale;
-
-  const onTextLayout = (e: TextLayoutEvent) => {
-    setLines(e.nativeEvent.lines.map((l) => ({ text: l.text, y: l.y + l.height * 0.8 })));
-  };
-
-  const height = lines ? Math.max(...lines.map((l) => l.y)) + 12 : 80 * fontScale;
-
-  // Web: react-native-web's Text never calls onTextLayout with per-line data,
-  // so `lines` stayed null and the greeting simply didn't render on the web
-  // link (her 2026-09-24 screenshot: "нет заголовка"). A browser can do the
-  // gradient-filled text natively, so no line measuring is needed there.
-  if (Platform.OS === 'web') {
-    const [c0, c1, c2] = gradients.headingText.colors;
-    const [l0, l1, l2] = gradients.headingText.locations;
-    const webGradient = {
-      backgroundImage: `linear-gradient(135deg, ${c0} ${l0 * 100}%, ${c1} ${l1 * 100}%, ${c2} ${l2 * 100}%)`,
-      backgroundClip: 'text',
-      WebkitBackgroundClip: 'text',
-      WebkitTextFillColor: 'transparent',
-      color: 'transparent',
-    } as object;
-    return (
-      <View style={styles.greetingTextWrap} accessible accessibilityRole="header" accessibilityLabel={text}>
-        <Text style={[styles.greetingMeasure, { opacity: 1 }, webGradient]}>{text}</Text>
-      </View>
-    );
-  }
-
-  return (
-    // accessible+accessibilityLabel on the wrapper collapses the whole
-    // subtree into one screen-reader element that reads `text` - without
-    // this, VoiceOver/TalkBack have no guaranteed way to read a heading
-    // that's drawn as SvgText (for the gradient fill) rather than plain
-    // RN Text (audit finding #16, 2026-09-16). Same fix applied to
-    // CareScreen's own gradient title.
-    <View style={styles.greetingTextWrap} accessible accessibilityRole="header" accessibilityLabel={text}>
-      <Text
-        style={[styles.greetingMeasure, { fontSize: scaledFontSize, lineHeight: scaledFontSize * 1.1 }]}
-        allowFontScaling={false}
-        onTextLayout={onTextLayout}
-      >
-        {text}
-      </Text>
-      {lines ? (
-        <Svg width={270} height={height} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <SvgLinearGradient id="greetingGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset={gradients.headingText.locations[0]} stopColor={gradients.headingText.colors[0]} />
-              <Stop offset={gradients.headingText.locations[1]} stopColor={gradients.headingText.colors[1]} />
-              <Stop offset={gradients.headingText.locations[2]} stopColor={gradients.headingText.colors[2]} />
-            </SvgLinearGradient>
-          </Defs>
-          {lines.map((l, i) => (
-            <SvgText key={i} x={0} y={l.y} fontSize={scaledFontSize} fontFamily={fontFamily.bold} fill="url(#greetingGrad)">
-              {l.text}
-            </SvgText>
-          ))}
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
 
 export function HomeScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
@@ -284,7 +210,13 @@ export function HomeScreen({ navigation }: any) {
       >
         <View style={styles.content}>
           <View style={styles.greetingRow}>
-            <GreetingHeading text={t(getGreetingKey(), { name: getOnboardingName() || t('home.defaultGreetingName') })} />
+            <GradientHeading
+              text={t(getGreetingKey(), { name: getOnboardingName() || t('home.defaultGreetingName') })}
+              fontSize={GREETING_FONT_SIZE}
+              fontFamily={fontFamily.bold}
+              width={270}
+              gradientId="homeGreetingGrad"
+            />
             <Pressable
               onPress={() => navigation.navigate('Profile')}
               hitSlop={10}
@@ -415,16 +347,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-  },
-  greetingTextWrap: {
-    width: 270,
-  },
-  greetingMeasure: {
-    width: 270,
-    opacity: 0,
-    fontFamily: fontFamily.bold,
-    fontSize: GREETING_FONT_SIZE,
-    lineHeight: GREETING_FONT_SIZE * 1.1,
   },
   biorhythmHeader: {
     flexDirection: 'row',

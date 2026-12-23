@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, Easing } from 'react-native-reanimated';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { colors, fontFamily, glow, radius, spacing, type } from '../theme';
 import { StarsBackground } from '../components/StarsBackground';
 import { BackIcon } from '../components/icons/BackIcon';
+import { ProfileIcon } from '../components/icons/ProfileIcon';
 import { TextField } from '../components/TextField';
+import { GradientHeading } from '../components/GradientHeading';
 import { useT } from '../i18n/useT';
+import { useLanguage, type Language } from '../i18n/LanguageContext';
 import { formatBirthDate } from '../lib/biorhythm';
 import {
   getOnboardingName,
@@ -29,6 +33,34 @@ import { clearFavorites } from '../lib/favorites';
 // 5th tab - Figma's bottom bar genuinely has no Profile tab (see
 // MainTabs.tsx's own comment), this doesn't reopen that question.
 //
+// Redesigned 2026-12-23 (её ask: "слишком стандартно... подумайте над UX и
+// UI") - researched with Codex against Co-Star/Headspace/Stoic/Oura/Calm,
+// explored 10 structural directions, she picked "identity first" (gradient
+// monogram + name heading up top, "О тебе"/"Настройки" sections clearly
+// split below). Real product decisions made along the way, not just visual:
+// - Sleep/Cycle rows stay here even though BottomBar's "+" FAB can also
+//   open them (QuickLogSheet) - confirmed in code this is two entry points
+//   into the exact same editor (same setters, same SleepWheelPicker/
+//   CalendarRangePicker), not duplicated logic, and Profile is the
+//   deliberate "see everything about yourself in one place" destination -
+//   keeping them is discoverability, not redundancy.
+// - Dropped a "Твоя практика" section (Journal/Favorites shortcuts) she'd
+//   approved in an earlier pass - Journal is already one of the 4 main
+//   bottom tabs (always one tap away regardless), and Favorites being more
+//   buried is a reason to fix Favorites' own discoverability, not a reason
+//   to turn Profile into a second nav menu.
+// - The "Научный подход" subtitle under the name is real copy but NOT a
+//   stored/switchable field - confirmed in ChooseApproachScreen.tsx that
+//   only the Научный branch is actually built (her 2026-11-23 decision);
+//   there's nothing to switch to yet. She explicitly asked to keep the
+//   label anyway ("мне нравится что там это стоит"). See docs/state/
+//   backlog.md for how a real switch should eventually work once
+//   Астрологический ships (Codex consult, 2026-12-23).
+// - Language switch is new, real functionality (LanguageContext.setLanguage
+//   already existed and persisted correctly, just had no UI anywhere to
+//   call it) - applies immediately, no separate save step, same as it
+//   already did via the web `?lang=` URL param.
+//
 // Deliberately NOT a from-scratch editor for every field: date of birth/
 // sleep schedule/menstrual cycle already have real, working edit screens
 // (ProfileDateOfBirthScreen.tsx et al., extended here with a `returnTo:
@@ -42,6 +74,7 @@ export function ProfileScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const t = useT();
+  const { language, setLanguage } = useLanguage();
 
   // Same re-render-on-change need as Home/Care (see those screens' own
   // comment) - editing birth date/sleep/cycle from their own screens and
@@ -63,8 +96,13 @@ export function ProfileScreen({ navigation }: any) {
     });
   }, []);
 
+  // Save only becomes live once something actually changed (her ask,
+  // 2026-12-23) - same `canSave`-gated pattern JournalEntryEditorScreen.tsx
+  // already uses, not a new convention invented here.
+  const isDirty = name.trim() !== (getOnboardingName() ?? '') || email.trim() !== (getOnboardingEmail() ?? '');
   const [savedPulse, setSavedPulse] = useState(false);
   const onSaveNameEmail = () => {
+    if (!isDirty) return;
     setOnboardingName(name.trim());
     setOnboardingEmail(email.trim());
     setSavedPulse(true);
@@ -132,13 +170,15 @@ export function ProfileScreen({ navigation }: any) {
           <View style={styles.backButton} />
         </View>
 
+        <ProfileAvatar name={name} />
+        <View style={{ marginTop: spacing.sp4 }}>
+          <GradientHeading text={name || t('home.defaultGreetingName')} fontSize={22} fontFamily={fontFamily.bold} width="100%" gradientId="profileNameGrad" />
+        </View>
+        <Text style={styles.approachLabel}>{t('profile.approachLabel')}</Text>
+
+        <Text style={styles.sectionTitle}>{t('profile.aboutYouSection')}</Text>
         <View style={styles.card}>
-          <TextField
-            label={t('profile.namePlaceholder')}
-            value={name}
-            onChangeText={setName}
-            returnKeyType="next"
-          />
+          <TextField label={t('profile.namePlaceholder')} value={name} onChangeText={setName} returnKeyType="next" />
           <TextField
             label={t('profile.emailPlaceholder')}
             value={email}
@@ -148,8 +188,12 @@ export function ProfileScreen({ navigation }: any) {
             autoCorrect={false}
             style={styles.fieldGap}
           />
-          <Pressable style={({ pressed }) => [styles.saveButton, pressed && styles.saveButtonPressed]} onPress={onSaveNameEmail}>
-            <Text style={styles.saveButtonLabel}>{savedPulse ? '✓' : t('common.save')}</Text>
+          <Pressable
+            style={({ pressed }) => [styles.saveButton, pressed && isDirty && styles.saveButtonPressed, !isDirty && styles.saveButtonDisabled]}
+            onPress={onSaveNameEmail}
+            disabled={!isDirty}
+          >
+            <Text style={[styles.saveButtonLabel, !isDirty && styles.saveButtonLabelDisabled]}>{savedPulse ? '✓' : t('common.save')}</Text>
           </Pressable>
         </View>
 
@@ -178,6 +222,12 @@ export function ProfileScreen({ navigation }: any) {
               />
             </>
           ) : null}
+        </View>
+
+        <Text style={styles.sectionTitle}>{t('profile.settingsSection')}</Text>
+        <View style={styles.card}>
+          <Text style={styles.languageLabel}>{t('profile.languageLabel')}</Text>
+          <LanguageSwitch language={language} onChange={setLanguage} />
         </View>
 
         <View style={styles.card}>
@@ -213,6 +263,60 @@ export function ProfileScreen({ navigation }: any) {
         </View>
       </ScrollView>
     </Animated.View>
+  );
+}
+
+const AVATAR_SIZE = 64;
+
+// One-off, not extracted to components/ yet - this is the only avatar in
+// the app so far. Falls back to the same generic person-silhouette glyph
+// Home's own header avatar uses (ProfileIcon) when there's no name to take
+// an initial from, rather than showing a blank circle or a placeholder "?".
+function ProfileAvatar({ name }: { name: string }) {
+  const uid = useId();
+  const gradId = `profileAvatarGrad-${uid}`;
+  const initial = name.trim().charAt(0).toUpperCase();
+  return (
+    <View style={styles.avatar}>
+      <Svg width={AVATAR_SIZE} height={AVATAR_SIZE} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset={0.25} stopColor={colors.pink300} />
+            <Stop offset={0.7} stopColor={colors.violet300} />
+            <Stop offset={1} stopColor={colors.violet400} />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={AVATAR_SIZE / 2} cy={AVATAR_SIZE / 2} r={AVATAR_SIZE / 2} fill={`url(#${gradId})`} />
+      </Svg>
+      {/* A plain (non-`position:absolute`) sibling paints BELOW an
+          `absoluteFill`'d one regardless of which comes later in JSX - real
+          CSS stacking rule (positioned elements always paint above static
+          ones in the same context), not a z-index/order thing. Without this
+          wrapper also being absolutely positioned, the initial/fallback
+          icon rendered in the DOM but was fully hidden under the gradient
+          circle (found live, 2026-12-23 - the circle looked blank). */}
+      <View style={StyleSheet.absoluteFill}>
+        <View style={styles.avatarContent}>
+          {initial ? <Text style={styles.avatarInitial}>{initial}</Text> : <ProfileIcon size={28} />}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// Flat `colors.violet400`, not a gradient (её catch, 2026-12-23: "у нас
+// такого в ките нет" - every other selected/active toggle state in this app
+// - RadioChoiceCard, OptionRow - is a plain fill, not a gradient).
+function LanguageSwitch({ language, onChange }: { language: Language; onChange: (lang: Language) => void }) {
+  return (
+    <View style={styles.segmented}>
+      <Pressable style={[styles.segmentOption, language === 'ru' && styles.segmentOptionActive]} onPress={() => onChange('ru')}>
+        <Text style={[styles.segmentLabel, language === 'ru' && styles.segmentLabelActive]}>RU</Text>
+      </Pressable>
+      <Pressable style={[styles.segmentOption, language === 'en' && styles.segmentOptionActive]} onPress={() => onChange('en')}>
+        <Text style={[styles.segmentLabel, language === 'en' && styles.segmentLabelActive]}>EN</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -262,8 +366,40 @@ const styles = StyleSheet.create({
     lineHeight: type.h3.fontSize * 1.15,
     color: colors.textPrimary,
   },
-  card: {
+  avatar: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
     marginTop: spacing.sp6,
+    overflow: 'hidden',
+  },
+  avatarContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    fontFamily: fontFamily.bold,
+    fontSize: 24,
+    color: colors.bg0,
+  },
+  approachLabel: {
+    marginTop: spacing.sp1,
+    fontFamily: fontFamily.regular,
+    fontSize: type.bodyM.fontSize,
+    color: colors.textSecondary,
+  },
+  sectionTitle: {
+    marginTop: spacing.sp6,
+    marginBottom: spacing.sp2,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 11,
+    letterSpacing: 11 * 0.08,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
+  card: {
+    marginTop: spacing.sp4,
     backgroundColor: colors.cardFillFallback,
     borderRadius: radius.card,
     borderWidth: 1,
@@ -287,14 +423,56 @@ const styles = StyleSheet.create({
     boxShadow: `0px 0px 15px ${colors.violet300}`,
     transform: [{ scale: 0.97 }],
   },
+  // Same disabled recipe as ProfileStepLayout.tsx's primary button
+  // (outlined/transparent, not a dimmed fill) - её Save-button-states ask,
+  // 2026-12-23, ported from the one real existing convention rather than
+  // inventing a second "disabled button" look.
+  saveButtonDisabled: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: colors.borderSoft,
+    boxShadow: 'none',
+  },
   saveButtonLabel: {
     fontFamily: fontFamily.semiBold,
     fontSize: 18,
     color: colors.bg0,
   },
+  saveButtonLabelDisabled: {
+    color: colors.textDisabled,
+  },
+  languageLabel: {
+    marginBottom: spacing.sp3,
+    fontFamily: fontFamily.regular,
+    fontSize: type.bodyM.fontSize,
+    color: colors.textSecondary,
+  },
+  segmented: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.borderVioletFlat,
+    overflow: 'hidden',
+  },
+  segmentOption: {
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+  },
+  segmentOptionActive: {
+    backgroundColor: colors.violet400,
+  },
+  segmentLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  segmentLabelActive: {
+    color: colors.bg0,
+  },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     paddingVertical: spacing.sp3,
   },

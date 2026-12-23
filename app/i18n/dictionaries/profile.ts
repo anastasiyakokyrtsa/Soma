@@ -22,8 +22,20 @@ export const profile = {
     cycleEmpty: 'Не указан',
     cycleRange: '{start} — {end}',
     editAction: 'Изменить',
+    // Только научная ветка реально построена (ChooseApproachScreen.tsx,
+    // её решение 2026-11-23) - статичная подпись, не хранимое/переключаемое
+    // поле. Она явно попросила оставить (2026-12-23), хоть переключать
+    // сейчас не на что - см. docs/state/backlog.md про будущее переключение.
+    approachLabel: 'Научный подход',
+    aboutYouSection: 'О тебе',
+    settingsSection: 'Настройки',
+    languageLabel: 'Язык / Language',
     dangerZoneTitle: 'Сброс',
-    dangerZoneDescription: 'Сотрёт имя, email, весь собранный профиль и все записи дневника, вернёт к самому началу онбординга. Язык интерфейса не затронется.',
+    // Раньше не упоминало Избранное, хотя сброс реально стирает и его
+    // (resetOnboardingProfile + clearJournalEntries + clearFavorites, все
+    // три) - найдено при редизайне 2026-12-23, не новая логика, просто
+    // точный текст того, что уже и так происходит.
+    dangerZoneDescription: 'Сотрёт имя, email, весь собранный профиль, все записи дневника и избранное, вернёт к самому началу онбординга. Язык интерфейса не затронется.',
     resetButton: 'Сбросить профиль и пройти онбординг заново',
     resetConfirmTitle: 'Это сотрёт профиль и весь прогресс — продолжить?',
     resetConfirmConfirm: 'Сбросить',
@@ -46,8 +58,12 @@ export const profile = {
     cycleEmpty: 'Not set',
     cycleRange: '{start} – {end}',
     editAction: 'Edit',
+    approachLabel: 'Scientific approach',
+    aboutYouSection: 'About you',
+    settingsSection: 'Settings',
+    languageLabel: 'Язык / Language',
     dangerZoneTitle: 'Reset',
-    dangerZoneDescription: 'Erases your name, email, the whole profile, and every journal entry, and sends you back to the very start of onboarding. The interface language is not affected.',
+    dangerZoneDescription: 'Erases your name, email, the whole profile, every journal entry, and your favorites, and sends you back to the very start of onboarding. The interface language is not affected.',
     resetButton: 'Reset profile and go through onboarding again',
     resetConfirmTitle: 'This will erase your profile and all progress — continue?',
     resetConfirmConfirm: 'Reset',
