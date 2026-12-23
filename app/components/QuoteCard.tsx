@@ -46,7 +46,7 @@ export function QuoteCard({
       <Text style={[styles.text, { fontSize: 20 * scale, lineHeight: 20 * 1.45 * scale, marginBottom: 14 * scale }]}>{quote}</Text>
       <Text style={[styles.author, { fontSize: 14 * scale }]}>{author}</Text>
       {onRespond ? (
-        <Pressable style={[styles.invite, { marginTop: 20 * scale }]} onPress={onRespond} hitSlop={8}>
+        <Pressable style={[styles.invite, { marginTop: 10 * scale }]} onPress={onRespond} hitSlop={8}>
           <Text style={styles.inviteText}>{t('home.quoteRespondCta')}</Text>
           <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" style={{ marginLeft: 6 }}>
             <Path d="M9 6l6 6-6 6" stroke={colors.violet300} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

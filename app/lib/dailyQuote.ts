@@ -56,6 +56,34 @@
 //   nothing else than the good ordering of the mind" is George Long's 1862
 //   translation, confirmed public domain (hosted as such on Standard
 //   Ebooks) - quoted close to verbatim since there's no copyright concern.
+//   Book 5.1 ("In the morning when thou risest unwillingly...") is also
+//   Long's translation, fetched verbatim from Standard Ebooks 2026-12-23.
+// - Socrates, Plato's "Apology" 38a ("the unexamined life is not worth
+//   living") - fetched verbatim from the Gutenberg edition of Benjamin
+//   Jowett's (public-domain) translation 2026-12-23; this exact popular
+//   phrasing turned out to genuinely be Jowett's real wording, not a
+//   later paraphrase (worth noting since that's the opposite of how most
+//   of this file's other "popular phrasing" checks went).
+// - Henry David Thoreau, "Walden", Conclusion - the widely-circulated "Go
+//   confidently in the direction of your dreams" is a paraphrase, NOT
+//   Thoreau's real words (confirmed 2026-12-23) - the real sentence is
+//   longer: "I learned this, at least, by my experiment; that if one
+//   advances confidently in the direction of his dreams, and endeavors to
+//   live the life which he has imagined, he will meet with a success
+//   unexpected in common hours." Used in full below, not the fake
+//   shortened version.
+//
+// 2026-12-23: added a second quote to 3 of the 7 buckets (her ask for more
+// rotation within a state, after noticing the same quote on consecutive
+// days) - `QUOTE_VARIANT_COUNT` below + `pickDailyQuoteVariant` pick a
+// variant deterministically by day-of-year, so the same bucket shows a
+// different quote on most days rather than being pinned to one forever.
+// Mood/cycle/physical/composite still have only 1 verified quote each -
+// expanding those is real future work, not forgotten; a wide research pass
+// for more candidates (Mary Oliver - copyrighted and inconsistent
+// publication-date sourcing; Viktor Frankl's "change ourselves" line; Seneca's
+// "difficulties strengthen the mind" - no primary source found for any of
+// these three) didn't turn up anything solid enough to add this round.
 import { getBiorhythmValues, type BirthDate } from './biorhythm';
 import { computeEnergy } from './energy';
 import { getOnboardingCycle, getOnboardingSleep, getTodayMood } from './onboardingProfile';
@@ -107,4 +135,43 @@ export function pickDailyQuoteBucket({ birthDate, today = new Date() }: { birthD
   if (energy && energy.value < COMPOSITE_LOW_MAX) return 'composite';
 
   return 'default';
+}
+
+// i18n key suffix per bucket - `emotional` deliberately maps to the same
+// suffix as `mood` (shared quote, same reasoning P1/P5 share a practice in
+// focusRecommendations.ts).
+export const QUOTE_KEY_SUFFIX: Record<DailyQuoteBucket, string> = {
+  mood: 'Mood',
+  cycle: 'Cycle',
+  sleep: 'Sleep',
+  physical: 'Physical',
+  emotional: 'Mood',
+  intellect: 'Intellect',
+  composite: 'Composite',
+  default: 'Default',
+};
+
+// How many real verified quote variants each bucket currently has in
+// i18n/dictionaries/home.ts (keys suffixed Text1/Author1, Text2/Author2,
+// ...) - update this the moment a new variant is added for a bucket, it's
+// the only thing that tells the picker below a variant 2/3 exists to pick.
+const QUOTE_VARIANT_COUNT: Record<string, number> = {
+  Mood: 1,
+  Cycle: 1,
+  Sleep: 2,
+  Physical: 1,
+  Intellect: 2,
+  Composite: 1,
+  Default: 2,
+};
+
+// Deterministic by calendar day (not random) so the quote doesn't change on
+// every re-render/navigation within the same day, only actually varies
+// across days - picks day-of-year modulo the bucket's real variant count,
+// 1-indexed to match the Text1/Text2/... key suffix convention.
+export function pickDailyQuoteVariant(suffix: string, today: Date = new Date()): number {
+  const count = QUOTE_VARIANT_COUNT[suffix] ?? 1;
+  const startOfYear = Date.UTC(today.getFullYear(), 0, 1);
+  const dayOfYear = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - startOfYear) / 86400000);
+  return (dayOfYear % count) + 1;
 }

@@ -23,7 +23,7 @@ import { dayParagraphs } from '../i18n/dictionaries/home';
 import { getOnboardingBirthDate, getOnboardingName, getOnboardingSleep, subscribeOnboardingProfile } from '../lib/onboardingProfile';
 import { addDays, getBiorhythmValues } from '../lib/biorhythm';
 import { pickFocusCards } from '../lib/focusRecommendations';
-import { pickDailyQuoteBucket } from '../lib/dailyQuote';
+import { pickDailyQuoteBucket, pickDailyQuoteVariant, QUOTE_KEY_SUFFIX } from '../lib/dailyQuote';
 import { getFontScale } from '../lib/fontScale';
 import { getGreetingKey } from '../lib/greeting';
 
@@ -247,18 +247,13 @@ export function HomeScreen({ navigation }: any) {
   // buckets) - her catch (2026-12-22) that 4 buckets under-used the same
   // signals "Фокус дня" already splits into 7.
   const quoteBucket = pickDailyQuoteBucket({ birthDate, today });
-  const QUOTE_KEY_SUFFIX: Record<typeof quoteBucket, string> = {
-    mood: 'Mood',
-    cycle: 'Cycle',
-    sleep: 'Sleep',
-    physical: 'Physical',
-    emotional: 'Mood', // shares P1's quote, same reasoning P1/P5 share a practice
-    intellect: 'Intellect',
-    composite: 'Composite',
-    default: 'Default',
-  };
-  const quoteTextKey = `home.quote${QUOTE_KEY_SUFFIX[quoteBucket]}Text`;
-  const quoteAuthorKey = `home.quote${QUOTE_KEY_SUFFIX[quoteBucket]}Author`;
+  const quoteSuffix = QUOTE_KEY_SUFFIX[quoteBucket];
+  // Picks between a bucket's real quote variants (currently 1 or 2, see
+  // dailyQuote.ts's own QUOTE_VARIANT_COUNT) by calendar day - her ask
+  // (2026-12-23) after noticing the same quote two days running.
+  const quoteVariant = pickDailyQuoteVariant(quoteSuffix, today);
+  const quoteTextKey = `home.quote${quoteSuffix}Text${quoteVariant}`;
+  const quoteAuthorKey = `home.quote${quoteSuffix}Author${quoteVariant}`;
   // Real bar height + insets.bottom + a 60px clearance above it - was a flat
   // 160 (2026-08-26, matching Care's own flat number), but a flat value
   // can't track BottomBar's own height, which *grows* by insets.bottom
